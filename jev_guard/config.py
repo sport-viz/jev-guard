@@ -42,6 +42,11 @@ def audit_log_path() -> Path:
     return guard_home() / "decisions.jsonl"
 
 
+def policy_path() -> Path:
+    """The user's policy overrides, written only by scripts/setup_policy.py."""
+    return guard_home() / "policy.json"
+
+
 def project_dir(hook_cwd: str) -> str:
     """Claude Code sets CLAUDE_PROJECT_DIR for hooks; fall back to the session cwd."""
     return os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or hook_cwd or os.getcwd())

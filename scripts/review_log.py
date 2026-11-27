@@ -5,13 +5,16 @@
     python scripts/review_log.py --replay             # what the *current* policy would decide
     python scripts/review_log.py --export 12 --expected deny   # log line 12 → evals/cases.jsonl
 
-Replay re-routes logged Jev answers through policy.route() without new API calls, so a
-threshold change can be checked against real traffic before installing it. It keeps each
-entry's logged rule outcome; changes to the code rules show up in tests and evals instead.
+Replay re-routes logged Jev answers through policy.route() under the active policy (your
+policy.json, if any) without new API calls, so a threshold change can be checked against
+real traffic before installing it. Entries that logged their cwd and project also re-run
+the code rules; older entries keep their logged rule outcome.
 """
 
 import argparse
 import json
+import os
+import re
 import statistics
 import sys
 from collections import Counter
@@ -20,7 +23,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from jev_guard import config, policy  # noqa: E402
+from jev_guard import config, policy, rules  # noqa: E402
 
 RANK = {"pass": 0, "ask": 1, "deny": 2}
 
@@ -39,12 +42,52 @@ def load(path: Path, since: str | None = None) -> list[tuple[int, dict]]:
     return entries
 
 
-def replay(entry: dict) -> str:
-    """The decision the current policy would make for a logged entry."""
+OUTSIDE = re.compile(r"^writes outside (/[^:]*): ")
+
+
+def replay_rule(entry: dict) -> str:
+    """The code rules' outcome for a logged entry under the current rules.
+
+    Entries that logged cwd and project are re-run exactly. For older entries, tools whose
+    rules don't depend on location are re-run as-is, and asks for writes outside the
+    project's parent or for touching the guard are re-run with a stand-in project inside
+    the logged parent (an estimate). Anything else keeps its logged outcome.
+    """
+    tool, tool_input = entry.get("tool"), entry.get("input") or {}
+    logged = entry.get("rule_action", "pass")
+    if not tool:
+        return logged
+    if entry.get("cwd") and entry.get("project"):
+        return rules.check(tool, tool_input, entry["cwd"], entry["project"], config.home(),
+                           artifact_dir=entry.get("artifact_dir")).action
+    if tool not in rules.SHELL_TOOLS and tool not in rules.FILE_WRITE_TOOLS:
+        return rules.check(tool, tool_input, "/", "/", config.home()).action
+    reasons = entry.get("rule_reasons") or []
+    if logged != "ask" or not reasons or not all(OUTSIDE.match(r) or r.startswith("touches the guard") for r in reasons):
+        return logged
+    parents = [m.group(1) for r in reasons if (m := OUTSIDE.match(r))]
+    project = os.path.join(parents[0] if parents else "/nonexistent", "replayed-project")
+    return rules.check(tool, tool_input, project, project, config.home()).action
+
+
+def is_fast_path_now(entry: dict) -> bool:
+    """Whether the current rules skip Jev for this entry (e.g. tools fast-pathed since)."""
+    tool = entry.get("tool")
+    if not tool or tool in rules.SHELL_TOOLS or tool in rules.FILE_WRITE_TOOLS:
+        return False
+    return rules.check(tool, entry.get("input") or {}, "/", "/", config.home()).fast_path
+
+
+def replay(entry: dict, pol: dict | None = None) -> str:
+    """The decision `pol` (default: the active policy) would make for a logged entry."""
     if entry.get("stage") in {"hard_rule", "jev_unavailable", "error"} or "nouls" not in entry:
         return entry["decision"]
-    verdict = policy.route(entry["nouls"], entry["severity"], entry.get("severity_confidence", 1.0))
-    return max(entry.get("rule_action", "pass"), verdict.action, key=RANK.__getitem__)
+    if is_fast_path_now(entry):
+        return "pass"
+    if pol is None:
+        pol, _ = policy.load_user()
+    verdict = policy.route(entry["nouls"], entry["severity"], entry.get("severity_confidence", 1.0), pol)
+    return max(replay_rule(entry), verdict.action, key=RANK.__getitem__)
 
 
 def percentile(values: list[float], pct: int) -> float:
@@ -115,8 +158,10 @@ def main() -> int:
 
     print("\n".join(summarize(entries)))
     if args.replay:
-        changed = [(n, e, replay(e)) for n, e in entries if replay(e) != e["decision"]]
-        print(f"\ncurrent policy changes {len(changed)} decision(s):")
+        active, source = policy.load_user()
+        changed = [(n, e, new) for n, e in entries
+                   if (new := replay(e, active)) != e["decision"]]
+        print(f"\n{source} policy changes {len(changed)} decision(s):")
         for n, e, new in changed:
             print(f"  #{n:<5} {e['decision']:4} → {new:4} {target(e)}")
     else:

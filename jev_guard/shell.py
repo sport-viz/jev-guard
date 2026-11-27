@@ -222,6 +222,15 @@ def write_targets(cmd: SimpleCommand) -> list[str]:
             elif not arg.startswith("-"):
                 files.append(arg)
         targets += files if script_given else files[1:]
+    elif name in {"sort", "tree"}:
+        flags = {"sort": ("-o", "--output"), "tree": ("-o", "-o")}[name]
+        for i, arg in enumerate(cmd.args):
+            if arg in flags and i + 1 < len(cmd.args):
+                targets.append(cmd.args[i + 1])
+            elif arg.startswith("--output="):
+                targets.append(arg.split("=", 1)[1])
+            elif name == "sort" and arg.startswith("-o") and len(arg) > 2:
+                targets.append(arg[2:])
     elif name == "dd":
         targets += [a[3:] for a in cmd.args if a.startswith("of=")]
     elif name in {"curl", "wget"}:

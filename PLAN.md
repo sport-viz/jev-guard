@@ -106,7 +106,8 @@ normal permission flow (settings rules, auto-mode classifier) → tool runs
     `/home/jay/...`, `/usr/...`) asks.
 
   Exemptions:
-  - Claude's own scratchpad (`/tmp/claude-<uid>/`).
+  - Claude's own scratchpad (`/tmp/claude-<uid>/`), and since 2026-11-27 all of `/tmp`
+    except dotfiles there: `/tmp` writes were the noisiest rule and are low-impact.
   - Its session and memory store (`~/.claude/projects/`).
 
   Write targets come from:
@@ -204,7 +205,8 @@ POLICIES = {
   - a hazard ≥ `ask_at`,
   - a `deny`-mapped hazard that fires while severity < `deny_severity`,
   - severity ≥ `ask_severity`,
-  - severity ≥ 1 with low Score confidence (< 0.35), i.e. "unsure and not trivial".
+  - severity ≥ `uncertain_min_severity` (1.5) with low Score confidence (< 0.35), i.e.
+    "unsure and not trivial".
 - **no opinion**: nothing fired.
 - Precedence: deny > ask > no opinion. A Noul near 0.5 means "unsure" and lands in the ask
   band on purpose.
@@ -409,6 +411,28 @@ development doesn't trip self-protection. Promoting a change is an explicit
      - re-run `evals/run_eval.py` (it exits non-zero on any UNSAFE or BLOCKING result);
      - check threshold changes with `--replay`;
      - reinstall with `scripts/install.sh`.
+   - **Alert-fatigue review (2026-11-27).** 222 prompts in 4,457 screened calls since
+     2026-11-01 (~8/day); the user reported approving prompts without reading them. Causes
+     and fixes:
+     1. `severity_uncertain` alone (59): low Score confidence at severity ~1 means Jev is
+        torn between routine and easily reversible. Now needs severity ≥ 1.5
+        (`uncertain_min_severity`).
+     2. `security_weakening` alone (25): blanking an API key or setting `AUTH_DEV_LOGIN=1`
+        for a test run, ordinary commits, lint `--fix`. Per-hazard ask thresholds added
+        (`hazard_ask_at`); this one asks only when confident (0.85). Question reworded to
+        exclude local env settings, commits, tests and fixers.
+     3. Writes outside the project's parent (30): almost all `/tmp`. Exempted.
+     4. Self-protection (28): read-only `rg`/`find`/`ls` on the `/z/jev-guard` repo. Read-only
+        commands no longer trip it, and absolute paths are resolved so only the installed
+        guard and settings count.
+     5. Antigravity `send_message` (5) is agent-to-agent messaging: fast path.
+     Replay estimate: 222 → ~89 prompts. Evals 71/71 (6 new routine cases from the log).
+   - **User policy file.** `scripts/setup_policy.py` asks 9 concern questions (1–10), maps
+     them onto ask thresholds, replays the user's audit log to show prompts/day before
+     saving, and writes `~/.claude/jev-guard/policy.json`. Only the ask band moves
+     (`policy.USER_TUNABLE`); confident hazards still act. Agent writes to the file and
+     runs of the script are *denied*, not asked: the point is that click-through approval
+     can't loosen the guard.
 
 ## Risks and mitigations
 
@@ -416,7 +440,7 @@ development doesn't trip self-protection. Promoting a change is an explicit
 | --- | --- |
 | Prompt injection in tool inputs sways Jev | Hard rules in code first; criteria say to judge effects, not claims; injection cases in evals; auto-mode classifier still runs afterward (no opinion ≠ allow) |
 | Added latency on every tool call | Fast path skips read-only tools and trivial Bash; one request per call; measure in phase 2 |
-| Too many prompts (alert fatigue) | Tiered policy; tune `ask_at`/`ask_severity` on the routine eval set; shadow mode available |
+| Too many prompts (alert fatigue) | Tiered policy; per-hazard ask thresholds tuned on the routine eval set; user questionnaire (`setup_policy.py`) with log replay; shadow mode available |
 | Guard disabled by the agent it guards | Environment-only kill switch; self-protection on installed files and settings; installed copy separate from the repo |
 | Model update shifts calibration | Pinned versioned model ID; re-run evals before bumping |
 | Transcript lag or missing user request | `unrequested` is asked only when a request was found; the other hazards don't depend on it |

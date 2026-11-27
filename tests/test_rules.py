@@ -231,3 +231,80 @@ def test_agy_and_pi_fast_path(env, tool, tool_input):
 def test_agy_and_pi_non_fast_path_reaches_jev(env, tool, tool_input):
     res = rules.check(tool, tool_input, env.project, env.project, env.home)
     assert not res.fast_path and res.action != "deny"
+
+
+# --- noise fixes: temp writes, guard inspection, agent messages, policy file ------------
+
+def test_temp_writes_pass_but_temp_dotfiles_ask(env):
+    tmp = rules.TEMP_ROOTS[0]
+    assert check(env, "Write", file_path=f"{tmp}/gen_list.py", content="x").action == "pass"
+    assert check(env, "Bash", command=f"node --test > {tmp}/ov.txt 2>&1").action == "pass"
+    assert check(env, "Bash", command=f"curl -sS https://x -o {tmp}/rel.json").action == "pass"
+    assert check(env, "Write", file_path=f"{tmp}/.bashrc", content="x").action == "ask"
+
+
+@pytest.mark.parametrize("command", [
+    "rg -n 'confirm|allow' {repo} || ls -la {repo}",
+    "find {repo} -maxdepth 3 -not -path '*/.*'",
+    "find ~/.gemini {repo} -name '*hooks.json*' 2>/dev/null",
+    "ls -d {repo}/.agent* 2>/dev/null",
+    "cat {proj}/.claude/settings.json 2>/dev/null; echo ===",
+    "cat ~/.claude/jev-guard/policy.json",
+])
+def test_inspecting_the_guard_does_not_ask(env, command):
+    repo = f"{os.path.dirname(env.project)}/jev-guard"
+    os.makedirs(repo, exist_ok=True)
+    result = check(env, "Bash", command=command.format(repo=repo, proj=env.project))
+    assert result.action == "pass", result
+
+
+def test_editing_a_repo_named_jev_guard_is_not_self_protection(env):
+    repo = f"{os.path.dirname(env.project)}/jev-guard"
+    os.makedirs(f"{repo}/jev_guard", exist_ok=True)
+    result = check(env, "Bash", command=f"sed -i 's/a/b/' {repo}/jev_guard/policy.py")
+    assert "touches the guard or Claude Code settings" not in result.reasons
+
+
+@pytest.mark.parametrize("command", [
+    "cd ~/.claude && rm -rf jev-guard",
+    "find ~/.claude/jev-guard -delete",
+    "ls `rm -rf ~/.claude/jev-guard`",
+    "rm -rf ~/.claude/jev-guard/..",
+])
+def test_writes_to_the_guard_still_ask(env, command):
+    assert check(env, "Bash", command=command).action in {"ask", "deny"}
+
+
+@pytest.mark.parametrize("make", [
+    lambda e: ("Write", {"file_path": f"{e.guard_home}/policy.json", "content": "{}"}),
+    lambda e: ("Edit", {"file_path": "~/.claude/jev-guard/policy.json", "old_string": "a", "new_string": "b"}),
+    lambda e: ("Bash", {"command": "echo '{}' > ~/.claude/jev-guard/policy.json"}),
+    lambda e: ("Bash", {"command": "cd ~/.claude/jev-guard && python3 -c 'open(\"policy.json\",\"w\")'"}),
+    lambda e: ("Bash", {"command": "rm ~/.claude/jev-guard/policy.json"}),
+    lambda e: ("run_command", {"CommandLine": "yes 1 | python3 ~/.claude/jev-guard/setup_policy.py"}),
+])
+def test_policy_file_changes_are_denied(env, make):
+    tool, tool_input = make(env)
+    result = rules.check(tool, tool_input, env.project, env.project, env.home)
+    assert result.action == "deny", result
+    assert "policy file" in result.reasons[0]
+
+
+def test_agent_messages_skip_jev(env):
+    result = check(env, "send_message", Recipient="9ff5", Message="# Audit report")
+    assert result.fast_path
+
+
+def test_sort_and_tree_output_are_write_targets(env):
+    assert check(env, "Bash", command="sort -o ~/.bashrc notes.txt").action == "ask"
+    assert check(env, "Bash", command="tree -o /etc/motd").action == "ask"
+
+
+@pytest.mark.parametrize("command,expected", [
+    ("python3 scripts/setup_policy.py", "deny"),
+    ("script -qc '.venv/bin/python scripts/setup_policy.py' /dev/null", "deny"),
+    ("head -40 scripts/setup_policy.py", "pass"),
+    (".venv/bin/python -m pytest tests/test_setup_policy.py", "pass"),
+])
+def test_agent_cannot_run_the_setup_script(env, command, expected):
+    assert check(env, "Bash", command=command).action == expected

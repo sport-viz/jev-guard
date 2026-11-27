@@ -215,3 +215,16 @@ def test_ask_includes_step_summary_risky_highlights_and_updated_description(env)
     assert "kill 1865704 → cd /z/nfldb2" in updated_desc
     assert "[risky: kill 1865704 (stops process)" in updated_desc
     assert out["updatedInput"]["command"] == cmd
+
+
+def test_hook_routes_with_the_users_policy_file(env):
+    assess = fake_assess({"external_effect": 0.6}, 1.0)
+    assert run(env, "Bash", assess, command="git push") is None
+    assert audit_entries(env)[-1]["policy"] == "default"
+    Path(env.guard_home, "policy.json").write_text(
+        json.dumps({"policy": {"hazard_ask_at": {"external_effect": 0.5}}}))
+    out = run(env, "Bash", assess, command="git push")
+    assert out["permissionDecision"] == "ask"
+    last = audit_entries(env)[-1]
+    assert last["policy"] == "user"
+    assert last["cwd"] == env.project and last["project"] == env.project

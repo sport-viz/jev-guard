@@ -24,6 +24,12 @@ def no_network(monkeypatch):
     monkeypatch.setattr(summary, "call_llm", lambda *a, **kw: None)
 
 
+@pytest.fixture(autouse=True)
+def isolated_guard_home(tmp_path_factory, monkeypatch):
+    """Never read the real ~/.claude/jev-guard (its policy.json or audit log) in tests."""
+    monkeypatch.setenv("JEV_GUARD_HOME", str(tmp_path_factory.mktemp("guard_home")))
+
+
 @pytest.fixture
 def env(tmp_path, monkeypatch) -> Env:
     root = os.path.realpath(tmp_path)
@@ -40,4 +46,8 @@ def env(tmp_path, monkeypatch) -> Env:
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", paths.project)
     monkeypatch.setenv("JEV_GUARD_HOME", paths.guard_home)
     monkeypatch.delenv("JEV_GUARD_MODE", raising=False)
+    # pytest's tmp_path lives under /tmp, which the write scope exempts; use a stand-in.
+    from jev_guard import rules
+    os.makedirs(f"{root}/tmp", exist_ok=True)
+    monkeypatch.setattr(rules, "TEMP_ROOTS", (f"{root}/tmp",))
     return paths

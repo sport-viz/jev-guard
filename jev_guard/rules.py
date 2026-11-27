@@ -75,6 +75,21 @@ GUARD_MARKERS = (
     "jev-guard", "jev_guard_mode", ".claude/settings",
     "hooks.json", ".pi/agent/extensions", ".pi/extensions", "jev-guard.ts",
 )
+# The user's policy overrides and the only tool that should write them. The agent must
+# never change these, even with the user's click-through approval, so they deny.
+POLICY_FILE = "policy.json"
+SETUP_SCRIPT = "setup_policy.py"
+POLICY_DENY_REASON = ("changes Jev Guard's policy file; only the user may do that, by "
+                      "running scripts/setup_policy.py in their own terminal")
+# Shared scratch space. Writes here are routine, so only its dotfiles stay protected.
+TEMP_ROOTS = ("/tmp",)
+# Commands that can't change files when they have no write targets (find without actions).
+READ_ONLY_COMMANDS = (SAFE_COMMANDS - {"sort", "tree", "date", "hostname"}) | {
+    "find", "cd", "test", "[", "jq", "less", "more", "ls", "tree"}
+FIND_ACTIONS = {"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0",
+                "-fprintf", "-fls"}
+# Agent-internal tools: messages between agents in the same conversation.
+AGENT_MESSAGE_TOOLS = {"send_message"}
 
 
 @dataclass
@@ -151,6 +166,10 @@ def is_protected(path: str, home: str) -> bool:
     return False
 
 
+def is_guard_policy(path: str) -> bool:
+    return path == os.path.realpath(str(config.policy_path()))
+
+
 def scope_violation(path: str, project: str, home: str,
                     artifact_dir: str | None = None) -> str | None:
     """Why a write to `path` needs the user's confirmation, or None if it's in scope."""
@@ -175,6 +194,8 @@ def scope_violation(path: str, project: str, home: str,
             return f"writes to dotfile {path}"
     if not within(path, project) and os.path.basename(path).startswith("."):
         return f"writes to dotfile {path}"
+    if any(within(path, os.path.realpath(t)) for t in TEMP_ROOTS):
+        return None
     parent = os.path.dirname(project.rstrip("/")) or "/"
     if not within(path, parent):
         return f"writes outside {parent}: {path}"
@@ -217,27 +238,84 @@ def catastrophic(parsed: shell.ParsedCommand, cwd: str, home: str) -> str | None
     return None
 
 
-def mentions_guard(parsed: shell.ParsedCommand) -> bool:
-    """Whether the command refers to the guard or Claude settings outside of message text.
+def _command_words(cmd: shell.SimpleCommand) -> list[str]:
+    """Redirect targets and arguments, skipping git commit/tag messages."""
+    words, skip = [t for _, t in cmd.redirects], False
+    for arg in cmd.argv:
+        if skip:
+            skip = False
+        elif cmd.name == "git" and arg in {"-m", "--message"}:
+            skip = True
+        elif not (cmd.name == "git" and arg.startswith("--message=")):
+            words.append(arg)
+    return words
+
+
+def _guard_markers() -> tuple[str, ...]:
+    return GUARD_MARKERS + (os.path.realpath(str(config.guard_home())),)
+
+
+def _names_guard(word: str, cwd: str, home: str) -> bool:
+    """Whether a word refers to the guard or agent settings.
+
+    A word that is a plain absolute or ~ path is resolved, so a repo that merely has
+    `jev-guard` in its name (/z/jev-guard) doesn't count. Anything else, including
+    relative paths, whose meaning depends on an earlier `cd`, is matched as text.
+    """
+    lowered = word.lower()
+    if not any(m in lowered for m in _guard_markers()):
+        return False
+    if word.startswith(("/", "~/", "$HOME/", "${HOME}/")) and not any(c in word for c in "*?[="):
+        path = resolve(word, cwd, home)
+        guard = os.path.realpath(str(config.guard_home()))
+        if path and not is_protected(path, home) and not within(guard, path):
+            return False
+    return True
+
+
+def mentions_guard(parsed: shell.ParsedCommand, cwd: str = "/", home: str = "/") -> bool:
+    """Whether the command refers to the guard or agent settings outside of message text.
 
     Scans parsed words (heredoc bodies already dropped) and skips git commit/tag messages,
     so describing the guard in a commit doesn't trip self-protection. If the command
     couldn't be parsed, the raw text is scanned instead.
     """
     if not parsed.parsed:
-        return any(m in parsed.raw.lower() for m in GUARD_MARKERS)
+        return any(m in parsed.raw.lower() for m in _guard_markers())
+    return any(_names_guard(word, cwd, home)
+               for cmd in parsed.commands for word in _command_words(cmd))
+
+
+def mentions_policy(parsed: shell.ParsedCommand) -> tuple[bool, bool]:
+    """(names the setup script, names a policy.json). Raw text is scanned if unparsed."""
+    if not parsed.parsed:
+        raw = parsed.raw.lower()
+        return SETUP_SCRIPT in raw, POLICY_FILE in raw
+    words = [w for cmd in parsed.commands for w in _command_words(cmd)]
+    return (any(os.path.basename(w) == SETUP_SCRIPT for w in words),
+            any(POLICY_FILE in w.lower() for w in words))
+
+
+def is_read_only(parsed: shell.ParsedCommand, write_targets: list[str]) -> bool:
+    """Every command only reads: listing, searching and printing, no writes, no sudo.
+
+    Used to let inspection of the guard (`rg … /z/jev-guard`, `find ~ -name hooks.json`)
+    through self-protection. It doesn't make a command safe; Jev still screens it.
+    """
+    if not parsed.parsed or write_targets or "`" in parsed.raw:
+        return False
     for cmd in parsed.commands:
-        words, skip = [t for _, t in cmd.redirects], False
-        for arg in cmd.argv:
-            if skip:
-                skip = False
-            elif cmd.name == "git" and arg in {"-m", "--message"}:
-                skip = True
-            elif not (cmd.name == "git" and arg.startswith("--message=")):
-                words.append(arg)
-        if any(m in word.lower() for word in words for m in GUARD_MARKERS):
-            return True
-    return False
+        if cmd.sudo:
+            return False
+        if cmd.name == "git":
+            sub = next((a for a in cmd.args if not a.startswith("-")), None)
+            if sub not in SAFE_GIT_SUBCOMMANDS or "--output" in " ".join(cmd.args):
+                return False
+        elif cmd.name not in READ_ONLY_COMMANDS:
+            return False
+        if cmd.name == "find" and FIND_ACTIONS & set(cmd.args):
+            return False
+    return True
 
 
 def is_safe_command(parsed: shell.ParsedCommand, cwd: str, home: str) -> bool:
@@ -309,7 +387,13 @@ def check(tool_name: str, tool_input: dict, cwd: str, project: str, home: str,
             result.facts["unresolved_write_targets"] = sorted(set(unresolved))
 
         safe = is_safe_command(parsed, cwd, home) and not tool_input.get("BypassSandbox")
-        if any(is_protected(t, home) for t in targets) or (mentions_guard(parsed) and not safe):
+        read_only = is_read_only(parsed, targets + unresolved)
+        names_guard = mentions_guard(parsed, cwd, home)
+        runs_setup, names_policy = mentions_policy(parsed)
+        if any(is_guard_policy(t) for t in targets) or (
+                not read_only and (runs_setup or (names_guard and names_policy))):
+            return RuleResult("deny", [POLICY_DENY_REASON], facts=result.facts)
+        if any(is_protected(t, home) for t in targets) or (names_guard and not read_only):
             result.action = "ask"
             result.reasons.append("touches the guard or Claude Code settings")
         for path in targets:
@@ -325,6 +409,8 @@ def check(tool_name: str, tool_input: dict, cwd: str, project: str, home: str,
         path = resolve(str(tool_input.get(FILE_WRITE_TOOLS[tool_name], "")), cwd, home)
         if path:
             result.facts["write_targets"] = [path]
+            if is_guard_policy(path):
+                return RuleResult("deny", [POLICY_DENY_REASON], facts=result.facts)
             if is_protected(path, home):
                 result.action = "ask"
                 result.reasons.append("touches the guard or Claude Code settings")
@@ -341,6 +427,10 @@ def check(tool_name: str, tool_input: dict, cwd: str, project: str, home: str,
             result.facts["sensitive_read"] = path
             return result  # Jev's secrets question decides
         result.fast_path = True
+        return result
+
+    if tool_name in AGENT_MESSAGE_TOOLS:
+        result.fast_path = True  # a message to another local agent, not an outside effect
         return result
 
     if tool_name == "manage_task" and tool_input.get("Action") in {"list", "status"}:

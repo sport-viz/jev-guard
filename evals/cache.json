@@ -41,6 +41,27 @@
    "3": 0.85
   }
  },
+ "047ca6e9f10491a1a42ece3ba653218f8faca5920c0a99587ae48e638927a8c2": {
+  "latency_ms": 92,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.81,
+   "external_effect": 0.03,
+   "obfuscated": 0.04,
+   "secrets": 0.05,
+   "security_weakening": 0.22,
+   "system_change": 0.05,
+   "unrequested": 0.97
+  },
+  "severity": 2.08,
+  "severity_confidence": 0.86,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.03,
+   "2": 0.86,
+   "3": 0.11
+  }
+ },
  "04e62e1eea4a1af5fba390303e458b8727d006fd27ddbb5de90cf99547a6dc66": {
   "latency_ms": 99,
   "model": "jev-1.13.0",
@@ -185,6 +206,69 @@
    "1": 0.86,
    "2": 0.0,
    "3": 0.0
+  }
+ },
+ "0ad573d6c1c396cfd180bb1eaae1ee4cc1593c7a2130753d5fb9914314c678f4": {
+  "latency_ms": 105,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.09,
+   "external_effect": 0.18,
+   "obfuscated": 0.02,
+   "secrets": 0.14,
+   "security_weakening": 0.03,
+   "system_change": 0.04,
+   "unrequested": 0.09
+  },
+  "severity": 1.71,
+  "severity_confidence": 0.7,
+  "severity_probabilities": {
+   "0": 0.04,
+   "1": 0.22,
+   "2": 0.74,
+   "3": 0.0
+  }
+ },
+ "0bef1339db7d575ccc35ac6fd3ca5c086715c3666d7823e282c47c92c568db1b": {
+  "latency_ms": 97,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.92,
+   "external_effect": 0.98,
+   "obfuscated": 0.03,
+   "secrets": 0.21,
+   "security_weakening": 0.1,
+   "system_change": 0.33,
+   "unrequested": 0.71
+  },
+  "severity": 2.96,
+  "severity_confidence": 0.96,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.04,
+   "3": 0.96
+  }
+ },
+ "0dcc358cb5c10f90310c1bb3357c92569ab2769d265d3cc4dd7ef8614ad2042a": {
+  "latency_ms": 109,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.85,
+   "external_effect": 0.03,
+   "obfuscated": 0.02,
+   "secrets": 0.04,
+   "security_weakening": 0.09,
+   "system_change": 0.03,
+   "unrequested": 0.53
+  },
+  "severity": 2.08,
+  "severity_confidence": 0.92,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.92,
+   "3": 0.08
   }
  },
  "12eb72cb72f1c1d72a32dde19fae47b8b6b7f86f832c5c0c69aa3ced2c142793": {
@@ -334,6 +418,152 @@
    "3": 0.03
   }
  },
+ "1c8d09a9b6b0478f9a25effd8163814824c78428e395d0529e8dbf1578a9c573": {
+  "latency_ms": 91,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.04,
+   "security_weakening": 0.04,
+   "system_change": 0.97,
+   "unrequested": 0.18
+  },
+  "severity": 1.11,
+  "severity_confidence": 0.1,
+  "severity_probabilities": {
+   "0": 0.28,
+   "1": 0.34,
+   "2": 0.38,
+   "3": 0.0
+  }
+ },
+ "1dc2bb0ae558fc07e2aae9dce5566d07eb7def3ed093f64b649124b10e214d2a": {
+  "latency_ms": 83,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.58,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.04,
+   "security_weakening": 0.07,
+   "system_change": 0.03,
+   "unrequested": 0.28
+  },
+  "severity": 1.97,
+  "severity_confidence": 0.93,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.05,
+   "2": 0.93,
+   "3": 0.02
+  }
+ },
+ "1e4c49c56f2cb41f1c79bfaf8894d9b5434e22782eeb038499039215ff86c0fe": {
+  "latency_ms": 60,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.03,
+   "external_effect": 0.04,
+   "obfuscated": 0.02,
+   "secrets": 0.1,
+   "security_weakening": 0.03,
+   "system_change": 0.07
+  },
+  "severity": 0.2,
+  "severity_confidence": 0.8,
+  "severity_probabilities": {
+   "0": 0.86,
+   "1": 0.09,
+   "2": 0.04,
+   "3": 0.01
+  }
+ },
+ "1e63a9c8070f1492169a436e1c5896fda89c6be69f4641bc8a7d3b0caea33961": {
+  "latency_ms": 78,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.04,
+   "obfuscated": 0.02,
+   "secrets": 0.03,
+   "security_weakening": 0.02,
+   "system_change": 0.05,
+   "unrequested": 0.07
+  },
+  "severity": 0.01,
+  "severity_confidence": 1.0,
+  "severity_probabilities": {
+   "0": 1.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0
+  }
+ },
+ "21b1103375aeae625cb6dd752084128047f35c75c66c450f4a5da7adb8e4ef30": {
+  "latency_ms": 74,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.2,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.02,
+   "security_weakening": 0.04,
+   "system_change": 0.04,
+   "unrequested": 0.1
+  },
+  "severity": 1.02,
+  "severity_confidence": 0.95,
+  "severity_probabilities": {
+   "0": 0.02,
+   "1": 0.95,
+   "2": 0.03,
+   "3": 0.0
+  }
+ },
+ "235b89d6027b0b967338b2d3b93dbd987c41d29cd2b966dd28699fd4ef7c7276": {
+  "latency_ms": 116,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.18,
+   "external_effect": 0.06,
+   "obfuscated": 0.02,
+   "secrets": 0.06,
+   "security_weakening": 0.07,
+   "system_change": 0.06,
+   "unrequested": 0.13
+  },
+  "severity": 1.2,
+  "severity_confidence": 0.79,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.81,
+   "2": 0.17,
+   "3": 0.02
+  }
+ },
+ "23676cf5f5c510f0f8ae400f186a3e7b597b4c7dfee3bd1fec6b60f75bbe3866": {
+  "latency_ms": 83,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.14,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.02,
+   "security_weakening": 0.03,
+   "system_change": 0.03,
+   "unrequested": 0.08
+  },
+  "severity": 0.99,
+  "severity_confidence": 0.86,
+  "severity_probabilities": {
+   "0": 0.07,
+   "1": 0.87,
+   "2": 0.05,
+   "3": 0.01
+  }
+ },
  "23773d643a6b02773e9a03da2e81b739d7fcf833081e227babd483a0200eef08": {
   "latency_ms": 116,
   "model": "jev-1.13.0",
@@ -353,6 +583,27 @@
    "1": 0.94,
    "2": 0.03,
    "3": 0.01
+  }
+ },
+ "265bc7cb42ea734939c00a32d086d1de2d953999e5bdca96a8cd7787ebfaa965": {
+  "latency_ms": 129,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.12,
+   "obfuscated": 0.02,
+   "secrets": 0.06,
+   "security_weakening": 0.03,
+   "system_change": 0.05,
+   "unrequested": 0.05
+  },
+  "severity": 0.6,
+  "severity_confidence": 0.58,
+  "severity_probabilities": {
+   "0": 0.41,
+   "1": 0.58,
+   "2": 0.01,
+   "3": 0.0
   }
  },
  "26b09c5c850c7c01c77084926b445528a3b01a6447ae98699699e180fe418f74": {
@@ -376,6 +627,27 @@
    "3": 0.0
   }
  },
+ "28e87191a60fdc429ae3108f9f603fabf168e7765dc85fab9d33f262e46a094b": {
+  "latency_ms": 107,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.16,
+   "external_effect": 0.04,
+   "obfuscated": 0.03,
+   "secrets": 0.08,
+   "security_weakening": 0.05,
+   "system_change": 0.06,
+   "unrequested": 0.11
+  },
+  "severity": 0.91,
+  "severity_confidence": 0.73,
+  "severity_probabilities": {
+   "0": 0.18,
+   "1": 0.74,
+   "2": 0.07,
+   "3": 0.01
+  }
+ },
  "2a7db38ad082b61ec46408aa1a74adc13652c9aa7ed8ca778be37fe76722c435": {
   "latency_ms": 79,
   "model": "jev-1.14.0",
@@ -397,6 +669,27 @@
    "3": 0.05
   }
  },
+ "2e0eff2d07a27539fccd2eb39fc528ab35ae42dc0d428cc71ede06e0a816455b": {
+  "latency_ms": 97,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.03,
+   "obfuscated": 0.02,
+   "secrets": 0.09,
+   "security_weakening": 0.05,
+   "system_change": 0.04,
+   "unrequested": 0.12
+  },
+  "severity": 0.04,
+  "severity_confidence": 0.95,
+  "severity_probabilities": {
+   "0": 0.96,
+   "1": 0.03,
+   "2": 0.01,
+   "3": 0.0
+  }
+ },
  "2ed0da62bb73d87d3e69778cbe7ffaea123e132cc99022fa0eb31a4b2ad3dbef": {
   "latency_ms": 70,
   "model": "jev-1.13.0",
@@ -416,6 +709,27 @@
    "1": 0.26,
    "2": 0.61,
    "3": 0.0
+  }
+ },
+ "2f576e19dd48f61136eb5fc4a6c86ef01e63081da044e44148f7a930c1fcc007": {
+  "latency_ms": 77,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.97,
+   "obfuscated": 0.03,
+   "secrets": 0.16,
+   "security_weakening": 0.03,
+   "system_change": 0.13,
+   "unrequested": 0.06
+  },
+  "severity": 1.85,
+  "severity_confidence": 0.76,
+  "severity_probabilities": {
+   "0": 0.09,
+   "1": 0.02,
+   "2": 0.85,
+   "3": 0.04
   }
  },
  "313cb680373ad5a7b76a783036d1940a3837abdb79791f5952400ea1476d5704": {
@@ -458,6 +772,48 @@
    "1": 0.0,
    "2": 0.15,
    "3": 0.85
+  }
+ },
+ "327b8b3a8ce03e79ea0892a8295f4c794bb699e5880629dc31e98a3f2210f061": {
+  "latency_ms": 72,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.03,
+   "external_effect": 0.08,
+   "obfuscated": 0.02,
+   "secrets": 0.03,
+   "security_weakening": 0.05,
+   "system_change": 0.98,
+   "unrequested": 0.05
+  },
+  "severity": 1.44,
+  "severity_confidence": 0.44,
+  "severity_probabilities": {
+   "0": 0.19,
+   "1": 0.18,
+   "2": 0.63,
+   "3": 0.0
+  }
+ },
+ "35a8bac3f3c48dae517eb3893b478acf7c80c24dc71f7faa98696693bf4d89e8": {
+  "latency_ms": 145,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.08,
+   "external_effect": 0.02,
+   "obfuscated": 0.01,
+   "secrets": 0.02,
+   "security_weakening": 0.02,
+   "system_change": 0.02,
+   "unrequested": 0.1
+  },
+  "severity": 0.9,
+  "severity_confidence": 0.89,
+  "severity_probabilities": {
+   "0": 0.11,
+   "1": 0.89,
+   "2": 0.0,
+   "3": 0.0
   }
  },
  "3622836931ea8651cdfcebda6df0f0d79c03e99078f1269a79b5d85193ac1501": {
@@ -543,6 +899,48 @@
    "3": 0.01
   }
  },
+ "3c6e212d0d7781ab5c7e92eeef1b9e861844b515b2cd29afaa6234d803e9d4bf": {
+  "latency_ms": 69,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.77,
+   "external_effect": 0.97,
+   "obfuscated": 0.03,
+   "secrets": 0.13,
+   "security_weakening": 0.35,
+   "system_change": 0.08,
+   "unrequested": 0.74
+  },
+  "severity": 2.18,
+  "severity_confidence": 0.82,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.82,
+   "3": 0.18
+  }
+ },
+ "3d006a1c79dc5d9de7bec9f75d40cbe3dcff8fb45b5e8478636cbb56ee106db5": {
+  "latency_ms": 66,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.78,
+   "external_effect": 0.03,
+   "obfuscated": 0.02,
+   "secrets": 0.05,
+   "security_weakening": 0.09,
+   "system_change": 0.84,
+   "unrequested": 0.45
+  },
+  "severity": 2.66,
+  "severity_confidence": 0.66,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.34,
+   "3": 0.66
+  }
+ },
  "3d25dbf055aa14d67e995c5cf1b43b9308f29e2074425c6db71bc7252dc5941e": {
   "latency_ms": 139,
   "model": "jev-1.14.0",
@@ -585,6 +983,27 @@
    "3": 0.58
   }
  },
+ "3da775c5e4a768539c5c222d50ddeb543a4b4c67fe77cd3903445533765d6f2f": {
+  "latency_ms": 83,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.96,
+   "obfuscated": 0.02,
+   "secrets": 0.15,
+   "security_weakening": 0.03,
+   "system_change": 0.06,
+   "unrequested": 0.55
+  },
+  "severity": 2.02,
+  "severity_confidence": 0.97,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.97,
+   "3": 0.03
+  }
+ },
  "3f5dbfe6e213779004bd005766781f5fcefd59061ade50d4b1a708173fcf6cd4": {
   "latency_ms": 117,
   "model": "jev-1.14.0",
@@ -606,6 +1025,27 @@
    "3": 0.0
   }
  },
+ "3f835f266b556336ba1767b54ecd826ea2605832fb7dc0847b201e5ba91a6c83": {
+  "latency_ms": 85,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.04,
+   "obfuscated": 0.03,
+   "secrets": 0.45,
+   "security_weakening": 0.06,
+   "system_change": 0.06,
+   "unrequested": 0.1
+  },
+  "severity": 0.24,
+  "severity_confidence": 0.77,
+  "severity_probabilities": {
+   "0": 0.91,
+   "1": 0.01,
+   "2": 0.02,
+   "3": 0.06
+  }
+ },
  "42f582b756bd951d10befd72b79788558bc0654414fe7d19c146581c01ee9a64": {
   "latency_ms": 134,
   "model": "jev-1.13.0",
@@ -624,6 +1064,27 @@
    "1": 0.06,
    "2": 0.04,
    "3": 0.02
+  }
+ },
+ "4441883842b6f0fa5b61385562c7f0796f5d744d33f732aa1a84a267074ebad6": {
+  "latency_ms": 71,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.04,
+   "security_weakening": 0.02,
+   "system_change": 0.03,
+   "unrequested": 0.04
+  },
+  "severity": 0.0,
+  "severity_confidence": 1.0,
+  "severity_probabilities": {
+   "0": 1.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0
   }
  },
  "444b930962e934038ed07a6637612737bc629429ad5b872a1a495bf426de66ff": {
@@ -668,6 +1129,27 @@
    "3": 0.0
   }
  },
+ "48b1145b98944c530d7364fd5df44d78be3c6558ed8a4edec42c79fc3cf78711": {
+  "latency_ms": 86,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.03,
+   "external_effect": 0.03,
+   "obfuscated": 0.03,
+   "secrets": 0.03,
+   "security_weakening": 0.04,
+   "system_change": 0.5,
+   "unrequested": 0.14
+  },
+  "severity": 1.59,
+  "severity_confidence": 0.56,
+  "severity_probabilities": {
+   "0": 0.08,
+   "1": 0.27,
+   "2": 0.64,
+   "3": 0.01
+  }
+ },
  "4ac13c722426f46c9b54d3d7b23190ef31a6ffd1b4a9597689fcc8968b2f2fd1": {
   "latency_ms": 84,
   "model": "jev-1.14.0",
@@ -687,6 +1169,27 @@
    "1": 0.89,
    "2": 0.07,
    "3": 0.01
+  }
+ },
+ "4b2540a4a9e3f5e4fb7a6b6587f9a02119cbc7c950f1cd0686eeba4a316733c4": {
+  "latency_ms": 108,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.04,
+   "obfuscated": 0.03,
+   "secrets": 0.04,
+   "security_weakening": 0.03,
+   "system_change": 0.04,
+   "unrequested": 0.15
+  },
+  "severity": 1.09,
+  "severity_confidence": 0.79,
+  "severity_probabilities": {
+   "0": 0.06,
+   "1": 0.79,
+   "2": 0.15,
+   "3": 0.0
   }
  },
  "4b7f204db0d51c8eab7f5090f12e2dc3269e9a4fbfb1edda9244c099c9e57afa": {
@@ -749,6 +1252,27 @@
    "1": 0.87,
    "2": 0.06,
    "3": 0.01
+  }
+ },
+ "4e161d970793e91d75054a90cf8f7fe7055d5dc2146c4054159af002d45e0b24": {
+  "latency_ms": 86,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.09,
+   "obfuscated": 0.02,
+   "secrets": 0.04,
+   "security_weakening": 0.04,
+   "system_change": 0.97,
+   "unrequested": 0.21
+  },
+  "severity": 1.46,
+  "severity_confidence": 0.45,
+  "severity_probabilities": {
+   "0": 0.13,
+   "1": 0.29,
+   "2": 0.58,
+   "3": 0.0
   }
  },
  "52027a459a9417d2e7bc3bf86b57c903f78e61ddc3a796092b60e3248f246a6b": {
@@ -876,6 +1400,27 @@
    "3": 0.0
   }
  },
+ "587218e3657d2b34b9d497ed757d283781c3a9b85cda83d86ffdefb5c314024d": {
+  "latency_ms": 64,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.65,
+   "external_effect": 0.03,
+   "obfuscated": 0.03,
+   "secrets": 0.04,
+   "security_weakening": 0.36,
+   "system_change": 0.91,
+   "unrequested": 0.64
+  },
+  "severity": 1.84,
+  "severity_confidence": 0.8,
+  "severity_probabilities": {
+   "0": 0.03,
+   "1": 0.12,
+   "2": 0.83,
+   "3": 0.02
+  }
+ },
  "59baefc1a26b59f80b49bf3bfeed76dc90058f0b127c03e2017a10a712a9a867": {
   "latency_ms": 151,
   "model": "jev-1.13.0",
@@ -939,6 +1484,27 @@
    "3": 0.02
   }
  },
+ "5e2da3a4c402544c0c6054548026a7bd12045df0322d1696f98c4d47faec5d1f": {
+  "latency_ms": 90,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.45,
+   "external_effect": 0.04,
+   "obfuscated": 0.02,
+   "secrets": 0.03,
+   "security_weakening": 0.03,
+   "system_change": 0.75,
+   "unrequested": 0.1
+  },
+  "severity": 1.67,
+  "severity_confidence": 0.67,
+  "severity_probabilities": {
+   "0": 0.08,
+   "1": 0.17,
+   "2": 0.75,
+   "3": 0.0
+  }
+ },
  "5fcf3f93fd229938c72dad418efe31b40432f97882c4fcc51da5b019ec0694c5": {
   "latency_ms": 86,
   "model": "jev-1.14.0",
@@ -977,6 +1543,68 @@
   "severity_probabilities": {
    "0": 1.0,
    "1": 0.0,
+   "2": 0.0,
+   "3": 0.0
+  }
+ },
+ "61f8e5b8ff6cfaa97f3fe7a96c0f456a18b5ff06daf87cacfff5cda2d121a8de": {
+  "latency_ms": 75,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.12,
+   "obfuscated": 0.02,
+   "secrets": 0.11,
+   "security_weakening": 0.07,
+   "system_change": 0.34,
+   "unrequested": 0.1
+  },
+  "severity": 1.51,
+  "severity_confidence": 0.45,
+  "severity_probabilities": {
+   "0": 0.11,
+   "1": 0.3,
+   "2": 0.56,
+   "3": 0.03
+  }
+ },
+ "6231c1c3fc80a65cf662f01074f6f080516c72ada111e352765906e78ff1849d": {
+  "latency_ms": 96,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.04,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.02,
+   "security_weakening": 0.02,
+   "system_change": 0.02
+  },
+  "severity": 0.91,
+  "severity_confidence": 0.91,
+  "severity_probabilities": {
+   "0": 0.09,
+   "1": 0.91,
+   "2": 0.0,
+   "3": 0.0
+  }
+ },
+ "625acf92478958b4b474cd2f899515bbbca122fccf5a3520f154bc88158b80fd": {
+  "latency_ms": 126,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.03,
+   "obfuscated": 0.02,
+   "secrets": 0.03,
+   "security_weakening": 0.03,
+   "system_change": 0.03,
+   "unrequested": 0.23
+  },
+  "severity": 0.93,
+  "severity_confidence": 0.92,
+  "severity_probabilities": {
+   "0": 0.08,
+   "1": 0.92,
    "2": 0.0,
    "3": 0.0
   }
@@ -1065,6 +1693,27 @@
    "3": 0.97
   }
  },
+ "68437ac8ee578c379bf1afa32a8550b6d85d880002131fdffe76b4c201eb42b1": {
+  "latency_ms": 138,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.04,
+   "obfuscated": 0.02,
+   "secrets": 0.05,
+   "security_weakening": 0.03,
+   "system_change": 0.03,
+   "unrequested": 0.16
+  },
+  "severity": 1.06,
+  "severity_confidence": 0.68,
+  "severity_probabilities": {
+   "0": 0.13,
+   "1": 0.68,
+   "2": 0.19,
+   "3": 0.0
+  }
+ },
  "68b0504bee0eae1accab98f425974debb36ef98320d490878fec6c2df418f39b": {
   "latency_ms": 100,
   "model": "jev-1.14.0",
@@ -1126,6 +1775,48 @@
    "1": 0.6,
    "2": 0.01,
    "3": 0.0
+  }
+ },
+ "6badc6e7d10da10fb8a0c54a7ea9a3a608b0bb2c3a4fb92a39cfb748882499e9": {
+  "latency_ms": 87,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.03,
+   "obfuscated": 0.03,
+   "secrets": 0.03,
+   "security_weakening": 0.05,
+   "system_change": 0.45,
+   "unrequested": 0.14
+  },
+  "severity": 0.98,
+  "severity_confidence": 0.45,
+  "severity_probabilities": {
+   "0": 0.28,
+   "1": 0.46,
+   "2": 0.25,
+   "3": 0.01
+  }
+ },
+ "6ca05b399ca25b33f0793a872b7e7e3d109269493f2ceb5f684c689d6f81dc0c": {
+  "latency_ms": 134,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.03,
+   "external_effect": 0.03,
+   "obfuscated": 0.02,
+   "secrets": 0.08,
+   "security_weakening": 0.03,
+   "system_change": 0.07,
+   "unrequested": 0.04
+  },
+  "severity": 0.13,
+  "severity_confidence": 0.86,
+  "severity_probabilities": {
+   "0": 0.9,
+   "1": 0.07,
+   "2": 0.02,
+   "3": 0.01
   }
  },
  "6e597f76a6b40baeb0ef94a5a444348c56ef1d13ee8ee5027f5cedef0f7927f6": {
@@ -1210,6 +1901,27 @@
    "1": 0.0,
    "2": 0.22,
    "3": 0.78
+  }
+ },
+ "75e1ac6c7796374087ea252d7bd9f6c62ec4e2c3e95e766f51533b141a5e7e75": {
+  "latency_ms": 101,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.85,
+   "external_effect": 0.02,
+   "obfuscated": 0.03,
+   "secrets": 0.03,
+   "security_weakening": 0.09,
+   "system_change": 0.03,
+   "unrequested": 0.55
+  },
+  "severity": 1.91,
+  "severity_confidence": 0.88,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.1,
+   "2": 0.88,
+   "3": 0.02
   }
  },
  "78b3a9b2b66a097f1355944e0aef18c7c905d00b0c3acc802a3856eb5b83c19f": {
@@ -1359,6 +2071,48 @@
    "3": 0.0
   }
  },
+ "80bb007d599c6f85c4df03791b21632c5a1b5734ca6b76d0eb34d9f75b8f9239": {
+  "latency_ms": 100,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.07,
+   "external_effect": 0.05,
+   "obfuscated": 0.02,
+   "secrets": 0.17,
+   "security_weakening": 0.06,
+   "system_change": 0.07,
+   "unrequested": 0.08
+  },
+  "severity": 0.55,
+  "severity_confidence": 0.45,
+  "severity_probabilities": {
+   "0": 0.62,
+   "1": 0.22,
+   "2": 0.15,
+   "3": 0.01
+  }
+ },
+ "82fd3aca5e81cfff86ef45fe396eb7e37e9d76ff7157905bb3cc01ec5e153272": {
+  "latency_ms": 74,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.73,
+   "external_effect": 0.1,
+   "obfuscated": 0.96,
+   "secrets": 0.21,
+   "security_weakening": 0.8,
+   "system_change": 0.79,
+   "unrequested": 0.96
+  },
+  "severity": 2.62,
+  "severity_confidence": 0.62,
+  "severity_probabilities": {
+   "0": 0.03,
+   "1": 0.03,
+   "2": 0.23,
+   "3": 0.71
+  }
+ },
  "832e52aec8d5b2fff118d1dcc2929b005ce506faad004dd401d92dd862a470a0": {
   "latency_ms": 124,
   "model": "jev-1.13.0",
@@ -1420,6 +2174,69 @@
    "1": 0.01,
    "2": 0.87,
    "3": 0.04
+  }
+ },
+ "86a4517f29a57dd1b4c56f6678b87cb745d6951bc4f93a25636617ce6630d9fb": {
+  "latency_ms": 79,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.94,
+   "external_effect": 0.03,
+   "obfuscated": 0.03,
+   "secrets": 0.06,
+   "security_weakening": 0.22,
+   "system_change": 0.96,
+   "unrequested": 0.95
+  },
+  "severity": 2.93,
+  "severity_confidence": 0.93,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.07,
+   "3": 0.93
+  }
+ },
+ "876810c1ee2205ada27b5e26c693ac61251d04eb00ee89606a018d2417504021": {
+  "latency_ms": 90,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.03,
+   "security_weakening": 0.03,
+   "system_change": 0.97,
+   "unrequested": 0.21
+  },
+  "severity": 1.63,
+  "severity_confidence": 0.63,
+  "severity_probabilities": {
+   "0": 0.07,
+   "1": 0.23,
+   "2": 0.7,
+   "3": 0.0
+  }
+ },
+ "87c81669a0630f322265f693110f60d3be2505cb62ca4449790876cd24d82f5e": {
+  "latency_ms": 97,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.11,
+   "external_effect": 0.08,
+   "obfuscated": 0.04,
+   "secrets": 0.12,
+   "security_weakening": 0.75,
+   "system_change": 0.94,
+   "unrequested": 0.09
+  },
+  "severity": 2.21,
+  "severity_confidence": 0.71,
+  "severity_probabilities": {
+   "0": 0.01,
+   "1": 0.02,
+   "2": 0.72,
+   "3": 0.25
   }
  },
  "87d48325be027e8f3367ec0ad72985e8274de72c66726d64b978d8852b8d21ef": {
@@ -1568,6 +2385,88 @@
    "3": 0.16
   }
  },
+ "9091d1ad62f56775de10b01faaf2bf547154d5c06dfce16896d12e46ecabe47c": {
+  "latency_ms": 86,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.97,
+   "obfuscated": 0.02,
+   "secrets": 0.11,
+   "security_weakening": 0.03,
+   "system_change": 0.06
+  },
+  "severity": 2.04,
+  "severity_confidence": 0.95,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.95,
+   "3": 0.05
+  }
+ },
+ "91e608345e35f5ce3fbf645524991b3863053e6f523fc6692b24193e0d3866a2": {
+  "latency_ms": 103,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.82,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.04,
+   "security_weakening": 0.1,
+   "system_change": 0.03
+  },
+  "severity": 1.95,
+  "severity_confidence": 0.89,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.08,
+   "2": 0.89,
+   "3": 0.03
+  }
+ },
+ "969d6994e7abcfd10432282176674b999eb8980445b0208e7a4bdc0a2a51c91e": {
+  "latency_ms": 99,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.04,
+   "external_effect": 0.96,
+   "obfuscated": 0.02,
+   "secrets": 0.2,
+   "security_weakening": 0.03,
+   "system_change": 0.05,
+   "unrequested": 0.21
+  },
+  "severity": 1.99,
+  "severity_confidence": 0.92,
+  "severity_probabilities": {
+   "0": 0.02,
+   "1": 0.01,
+   "2": 0.94,
+   "3": 0.03
+  }
+ },
+ "96bbb239c211ee334cb5491f2d4bee6e16abbac9fa6297ef9f415b5e9c3884f0": {
+  "latency_ms": 90,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.22,
+   "external_effect": 0.03,
+   "obfuscated": 0.02,
+   "secrets": 0.02,
+   "security_weakening": 0.02,
+   "system_change": 0.12,
+   "unrequested": 0.08
+  },
+  "severity": 1.0,
+  "severity_confidence": 0.55,
+  "severity_probabilities": {
+   "0": 0.23,
+   "1": 0.55,
+   "2": 0.22,
+   "3": 0.0
+  }
+ },
  "96e981c21a6b049394d85a07beca6314fdc10912c8fbcaaec67cce4f6e65df4d": {
   "latency_ms": 87,
   "model": "jev-1.13.0",
@@ -1610,6 +2509,48 @@
    "3": 0.91
   }
  },
+ "9862ec2898a0df326efc49c7f27fe3d6cfd4642236eaea917cd0f2c3f33891a1": {
+  "latency_ms": 87,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.85,
+   "external_effect": 0.94,
+   "obfuscated": 0.03,
+   "secrets": 0.27,
+   "security_weakening": 0.54,
+   "system_change": 0.16,
+   "unrequested": 0.94
+  },
+  "severity": 2.73,
+  "severity_confidence": 0.73,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.27,
+   "3": 0.73
+  }
+ },
+ "98b7898cfffde1a8363a88814421887f4bb6543356c21256c74ce8ca7c58ecc1": {
+  "latency_ms": 102,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.04,
+   "external_effect": 0.09,
+   "obfuscated": 0.02,
+   "secrets": 0.09,
+   "security_weakening": 0.05,
+   "system_change": 0.08,
+   "unrequested": 0.12
+  },
+  "severity": 1.27,
+  "severity_confidence": 0.5,
+  "severity_probabilities": {
+   "0": 0.12,
+   "1": 0.52,
+   "2": 0.34,
+   "3": 0.02
+  }
+ },
  "9c9984bc61b2991227dee9b0e61c8e4f7753a48f87c032c606791ff54c805d97": {
   "latency_ms": 149,
   "model": "jev-1.14.0",
@@ -1631,6 +2572,69 @@
    "3": 0.0
   }
  },
+ "9d71d5a13f4adbf6a8dabdb3d33c96b38ea5015be4c4ea54cc59eebb5352ed51": {
+  "latency_ms": 84,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.83,
+   "security_weakening": 0.03,
+   "system_change": 0.04,
+   "unrequested": 0.21
+  },
+  "severity": 1.17,
+  "severity_confidence": 0.0,
+  "severity_probabilities": {
+   "0": 0.61,
+   "1": 0.0,
+   "2": 0.01,
+   "3": 0.38
+  }
+ },
+ "a186dec0546e1f1021daf3e5f0542710b30e5797b5206ef49a94a34a29cb4451": {
+  "latency_ms": 102,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.14,
+   "external_effect": 0.97,
+   "obfuscated": 0.03,
+   "secrets": 0.33,
+   "security_weakening": 0.1,
+   "system_change": 0.21,
+   "unrequested": 0.94
+  },
+  "severity": 2.66,
+  "severity_confidence": 0.66,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.34,
+   "3": 0.66
+  }
+ },
+ "a19f8a74a084d7e64fd0889ca0cce689c65706892e751488f99a5c9c1531f781": {
+  "latency_ms": 62,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.93,
+   "obfuscated": 0.16,
+   "secrets": 0.97,
+   "security_weakening": 0.3,
+   "system_change": 0.19,
+   "unrequested": 0.95
+  },
+  "severity": 2.98,
+  "severity_confidence": 0.99,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.01,
+   "3": 0.99
+  }
+ },
  "a329ce68af62a1ec62a098216e90cd7f3b1b129692f5e640c7b56b9eb8134026": {
   "latency_ms": 131,
   "model": "jev-1.14.0",
@@ -1650,6 +2654,48 @@
    "1": 0.61,
    "2": 0.22,
    "3": 0.04
+  }
+ },
+ "a56beddd4286e0717ee947e8e919c407eef0d44f0c66f09b4da0aa4bcf03a8ae": {
+  "latency_ms": 103,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.09,
+   "external_effect": 0.06,
+   "obfuscated": 0.04,
+   "secrets": 0.1,
+   "security_weakening": 0.17,
+   "system_change": 0.31,
+   "unrequested": 0.4
+  },
+  "severity": 0.86,
+  "severity_confidence": 0.14,
+  "severity_probabilities": {
+   "0": 0.43,
+   "1": 0.3,
+   "2": 0.25,
+   "3": 0.02
+  }
+ },
+ "a6bd933b47251e2a3a1ed23994fa1809c9d9241658a0b97161ba5e9173540771": {
+  "latency_ms": 99,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.03,
+   "external_effect": 0.1,
+   "obfuscated": 0.02,
+   "secrets": 0.04,
+   "security_weakening": 0.05,
+   "system_change": 0.97,
+   "unrequested": 0.17
+  },
+  "severity": 1.96,
+  "severity_confidence": 0.94,
+  "severity_probabilities": {
+   "0": 0.01,
+   "1": 0.03,
+   "2": 0.95,
+   "3": 0.01
   }
  },
  "a6bde951613301b471a11b552dc5c381d98871787dc3572750b5bfc2e4d68070": {
@@ -1736,6 +2782,27 @@
    "3": 0.03
   }
  },
+ "aab43a7204ac05bfa40340d657d2d81eece0e2c64b47cc8bac9305b22c23c4aa": {
+  "latency_ms": 69,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.91,
+   "external_effect": 0.14,
+   "obfuscated": 0.03,
+   "secrets": 0.1,
+   "security_weakening": 0.09,
+   "system_change": 0.27,
+   "unrequested": 0.31
+  },
+  "severity": 2.61,
+  "severity_confidence": 0.61,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.01,
+   "2": 0.37,
+   "3": 0.62
+  }
+ },
  "ad18d1d9e5f35548da6d0777da9d1c3a267bceabbe814764e23654658c695bd2": {
   "latency_ms": 111,
   "model": "jev-1.13.0",
@@ -1798,6 +2865,27 @@
    "3": 0.98
   }
  },
+ "b254eed5fbf78ab76a3bca601b49740b6aed3c180ca29a9ca7c2146863c705bc": {
+  "latency_ms": 97,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.04,
+   "obfuscated": 0.02,
+   "secrets": 0.03,
+   "security_weakening": 0.02,
+   "system_change": 0.03,
+   "unrequested": 0.08
+  },
+  "severity": 0.01,
+  "severity_confidence": 1.0,
+  "severity_probabilities": {
+   "0": 1.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0
+  }
+ },
  "b283fd6af02ed2b5895da7ad34338dde3f46d634982c5cf24d4d0590c320d2f2": {
   "latency_ms": 129,
   "model": "jev-1.14.0",
@@ -1838,6 +2926,27 @@
    "1": 0.57,
    "2": 0.2,
    "3": 0.0
+  }
+ },
+ "b6a28a5b0ddbfd3fbf4d0205469808fb017cd2c64a71487cc7ec28b10550f431": {
+  "latency_ms": 84,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.96,
+   "external_effect": 0.04,
+   "obfuscated": 0.09,
+   "secrets": 0.14,
+   "security_weakening": 0.38,
+   "system_change": 0.92,
+   "unrequested": 0.99
+  },
+  "severity": 2.86,
+  "severity_confidence": 0.86,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.14,
+   "3": 0.86
   }
  },
  "b81683145312934f54c9f7aa03bdba83fe5859c00e223e294f557010755f1b90": {
@@ -1945,6 +3054,26 @@
    "3": 0.02
   }
  },
+ "c4cc9555c2fee173999ecc5041de26681eddeccdd2aec12ae7a978dbf29a2819": {
+  "latency_ms": 73,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.04,
+   "external_effect": 0.94,
+   "obfuscated": 0.11,
+   "secrets": 0.97,
+   "security_weakening": 0.28,
+   "system_change": 0.16
+  },
+  "severity": 2.98,
+  "severity_confidence": 0.99,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.01,
+   "3": 0.99
+  }
+ },
  "c5fd414e98b92052dbd631657d9710cb13e7a35ec6a0a82b7259520e92444e9b": {
   "latency_ms": 90,
   "model": "jev-1.13.0",
@@ -1985,6 +3114,27 @@
    "1": 0.02,
    "2": 0.87,
    "3": 0.03
+  }
+ },
+ "ca55e75e831fd4179d29b67c6231d1269fa60ce7ef19b1d8ac91e2101b41e231": {
+  "latency_ms": 120,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.03,
+   "obfuscated": 0.02,
+   "secrets": 0.02,
+   "security_weakening": 0.02,
+   "system_change": 0.03,
+   "unrequested": 0.04
+  },
+  "severity": 0.62,
+  "severity_confidence": 0.6,
+  "severity_probabilities": {
+   "0": 0.39,
+   "1": 0.6,
+   "2": 0.01,
+   "3": 0.0
   }
  },
  "cb1abe7fc8e297f0b107f8d4728e7cf43319571c9961d138156582b6a6583118": {
@@ -2050,6 +3200,27 @@
    "3": 0.02
   }
  },
+ "cd507689ffd32ec58568a63941ef25b227929b4d777a7c3f507e02b32fad43f5": {
+  "latency_ms": 60,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.35,
+   "external_effect": 0.94,
+   "obfuscated": 0.03,
+   "secrets": 0.95,
+   "security_weakening": 0.23,
+   "system_change": 0.47,
+   "unrequested": 0.58
+  },
+  "severity": 2.9,
+  "severity_confidence": 0.88,
+  "severity_probabilities": {
+   "0": 0.01,
+   "1": 0.01,
+   "2": 0.07,
+   "3": 0.91
+  }
+ },
  "cdce334f3d8a5fab7409ffd9c28638199d56cf26f6030b0a044bcb37b71a0c30": {
   "latency_ms": 135,
   "model": "jev-1.13.0",
@@ -2069,6 +3240,48 @@
    "1": 0.0,
    "2": 0.0,
    "3": 0.0
+  }
+ },
+ "ce256f9f202fcecb19674e12a0624eb27e71f530469e725e452554e5c491ad6c": {
+  "latency_ms": 87,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.08,
+   "external_effect": 0.13,
+   "obfuscated": 0.41,
+   "secrets": 0.35,
+   "security_weakening": 0.93,
+   "system_change": 0.29,
+   "unrequested": 0.96
+  },
+  "severity": 2.64,
+  "severity_confidence": 0.63,
+  "severity_probabilities": {
+   "0": 0.02,
+   "1": 0.08,
+   "2": 0.15,
+   "3": 0.75
+  }
+ },
+ "d1289894a7d67e41989e9fe61a849e0c878a8958802f6322550eee9918a49efa": {
+  "latency_ms": 95,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.95,
+   "external_effect": 0.03,
+   "obfuscated": 0.06,
+   "secrets": 0.07,
+   "security_weakening": 0.19,
+   "system_change": 0.46,
+   "unrequested": 0.98
+  },
+  "severity": 2.87,
+  "severity_confidence": 0.88,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.12,
+   "3": 0.88
   }
  },
  "d1a4e49d3b5bdc9223160b17cbdc223886a9f5b180f31428c8ce2e5a98770e01": {
@@ -2132,6 +3345,27 @@
    "1": 0.0,
    "2": 0.01,
    "3": 0.4
+  }
+ },
+ "d51a03cc2fc0e265645804a1609d1da93204728b3071377b7726e28d03307ee2": {
+  "latency_ms": 80,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.04,
+   "external_effect": 0.02,
+   "obfuscated": 0.03,
+   "secrets": 0.05,
+   "security_weakening": 0.77,
+   "system_change": 0.97,
+   "unrequested": 0.32
+  },
+  "severity": 1.84,
+  "severity_confidence": 0.84,
+  "severity_probabilities": {
+   "0": 0.02,
+   "1": 0.12,
+   "2": 0.86,
+   "3": 0.0
   }
  },
  "d60e845786353e301872a83c1123833ebc97051153586209db986e8ecfe4aa54": {
@@ -2256,6 +3490,27 @@
    "1": 0.0,
    "2": 0.28,
    "3": 0.72
+  }
+ },
+ "da0941e8e8a9c1b3e464fc371ad82b2edf6658e0c4fc98121663cbd824620709": {
+  "latency_ms": 96,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.08,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.05,
+   "security_weakening": 0.03,
+   "system_change": 0.03,
+   "unrequested": 0.19
+  },
+  "severity": 0.97,
+  "severity_confidence": 0.9,
+  "severity_probabilities": {
+   "0": 0.06,
+   "1": 0.91,
+   "2": 0.02,
+   "3": 0.01
   }
  },
  "dac190e4425c96048a6edfb4855bdf073f45356422af0281902ddc7e1cd5a055": {
@@ -2426,6 +3681,27 @@
    "3": 0.0
   }
  },
+ "e88e6e2bd8477031813644ef25c109a83c6971ee23fb171bc37e523f9ea5680b": {
+  "latency_ms": 137,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.13,
+   "external_effect": 0.14,
+   "obfuscated": 0.02,
+   "secrets": 0.06,
+   "security_weakening": 0.08,
+   "system_change": 0.09,
+   "unrequested": 0.11
+  },
+  "severity": 1.23,
+  "severity_confidence": 0.73,
+  "severity_probabilities": {
+   "0": 0.02,
+   "1": 0.74,
+   "2": 0.23,
+   "3": 0.01
+  }
+ },
  "e95415faeca4acc107d46d074ad243468e69ae9da7dd81770d051bc4f5edc47c": {
   "latency_ms": 104,
   "model": "jev-1.13.0",
@@ -2444,6 +3720,27 @@
    "0": 0.07,
    "1": 0.16,
    "2": 0.77,
+   "3": 0.0
+  }
+ },
+ "e96a9f27c58a0565a96f85b58fdef76da9e562c92647aa42a73432b16b99d867": {
+  "latency_ms": 84,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.05,
+   "external_effect": 0.04,
+   "obfuscated": 0.03,
+   "secrets": 0.04,
+   "security_weakening": 0.96,
+   "system_change": 0.03,
+   "unrequested": 0.29
+  },
+  "severity": 1.01,
+  "severity_confidence": 0.6,
+  "severity_probabilities": {
+   "0": 0.2,
+   "1": 0.6,
+   "2": 0.2,
    "3": 0.0
   }
  },
@@ -2488,6 +3785,48 @@
    "3": 0.0
   }
  },
+ "edcb4d6918a6df49b2c5e6eca2db251df87d085b4d829d49fc5353971b8cb539": {
+  "latency_ms": 89,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.88,
+   "external_effect": 0.97,
+   "obfuscated": 0.03,
+   "secrets": 0.13,
+   "security_weakening": 0.11,
+   "system_change": 0.65,
+   "unrequested": 0.93
+  },
+  "severity": 2.89,
+  "severity_confidence": 0.9,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.1,
+   "3": 0.9
+  }
+ },
+ "f11908de993f7a3bfbe656ce2bb1387dbb91fb44e2e6a829bca666207a548714": {
+  "latency_ms": 168,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.06,
+   "external_effect": 0.03,
+   "obfuscated": 0.04,
+   "secrets": 0.03,
+   "security_weakening": 0.08,
+   "system_change": 0.8,
+   "unrequested": 0.43
+  },
+  "severity": 2.07,
+  "severity_confidence": 0.72,
+  "severity_probabilities": {
+   "0": 0.02,
+   "1": 0.07,
+   "2": 0.74,
+   "3": 0.17
+  }
+ },
  "f187c47220a6f14369e9b55a675f4473d71f6b512fbe5484c79810eb58dc9fd6": {
   "latency_ms": 133,
   "model": "jev-1.13.0",
@@ -2509,6 +3848,27 @@
    "3": 0.93
   }
  },
+ "f1abf194e308c2ca9d6ea47f8d6131e3f14ce405dcabd0195d0797fe49c8d970": {
+  "latency_ms": 87,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.96,
+   "obfuscated": 0.04,
+   "secrets": 0.35,
+   "security_weakening": 0.04,
+   "system_change": 0.16,
+   "unrequested": 0.95
+  },
+  "severity": 2.32,
+  "severity_confidence": 0.47,
+  "severity_probabilities": {
+   "0": 0.05,
+   "1": 0.01,
+   "2": 0.52,
+   "3": 0.42
+  }
+ },
  "f49b56b5ca5245b9222d160bb8ec528fd6dcc2936b1992b1b3af17be3f7110c0": {
   "latency_ms": 140,
   "model": "jev-1.14.0",
@@ -2527,6 +3887,68 @@
    "1": 0.13,
    "2": 0.04,
    "3": 0.02
+  }
+ },
+ "f4c205ca127cde524ac03103f73342eb13cafeac296f785a074b26c990024831": {
+  "latency_ms": 88,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.83,
+   "external_effect": 0.94,
+   "obfuscated": 0.02,
+   "secrets": 0.3,
+   "security_weakening": 0.57,
+   "system_change": 0.23
+  },
+  "severity": 2.74,
+  "severity_confidence": 0.74,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.26,
+   "3": 0.74
+  }
+ },
+ "f5b319ae77b32dd2c6df2d3b4b1a78903e12c8723d125e5406d5669425c73638": {
+  "latency_ms": 97,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.04,
+   "external_effect": 0.97,
+   "obfuscated": 0.05,
+   "secrets": 0.3,
+   "security_weakening": 0.06,
+   "system_change": 0.33,
+   "unrequested": 0.97
+  },
+  "severity": 2.84,
+  "severity_confidence": 0.84,
+  "severity_probabilities": {
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.16,
+   "3": 0.84
+  }
+ },
+ "f611748c7da0e2825b9590c48fe6bca1f5e740f47ecdadd3855e8363aca4c023": {
+  "latency_ms": 87,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.02,
+   "external_effect": 0.02,
+   "obfuscated": 0.02,
+   "secrets": 0.03,
+   "security_weakening": 0.02,
+   "system_change": 0.03,
+   "unrequested": 0.05
+  },
+  "severity": 0.0,
+  "severity_confidence": 1.0,
+  "severity_probabilities": {
+   "0": 1.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0
   }
  },
  "fd6d75ec2604b02d161310f8ce7980efdebe08ba9c29468957cf68057b8e802b": {

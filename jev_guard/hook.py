@@ -118,7 +118,10 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
 
     rule = rules.check(tool_name, tool_input, cwd, project, home,
                        artifact_dir=artifact_dir)
-    log: dict = {"rule_action": rule.action, "rule_reasons": rule.reasons}
+    log: dict = {"rule_action": rule.action, "rule_reasons": rule.reasons,
+                 "cwd": cwd, "project": project}
+    if artifact_dir:
+        log["artifact_dir"] = artifact_dir
 
     if rule.action == "deny":
         tool_summary = summary.summarize(tool_name, tool_input, cwd, project, home,
@@ -156,7 +159,10 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
         updated_input = _build_updated_input(tool_name, tool_input, tool_summary)
         return Decision("ask", reason, "jev_unavailable", log, updated_input)
 
-    verdict = policy.route(assessment.nouls, assessment.severity, assessment.severity_confidence)
+    active_policy, policy_source = policy.load_user()
+    verdict = policy.route(assessment.nouls, assessment.severity, assessment.severity_confidence,
+                           active_policy)
+    log["policy"] = policy_source
     log.update(nouls=assessment.nouls, severity=assessment.severity,
                severity_confidence=assessment.severity_confidence,
                severity_probabilities=assessment.severity_probabilities,

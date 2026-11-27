@@ -9,8 +9,10 @@ Each answer (1-10) sets one *ask* threshold. Before saving, your answers are rep
 against your own audit log, so you see how many prompts a day they would have produced and
 which real commands would start or stop asking.
 
-Answers are written to policy.json in the guard's home (~/.claude/jev-guard). The hook reads
-it on every call, so no reinstall is needed. The guard denies any agent attempt to write that
+Answers are written to policy.json in the guard's home (~/.claude/jev-guard). That one file
+applies to every agent the guard is hooked into: Claude Code, Antigravity (agy) and Pi all run
+the same hook, which reads it on every call, so no reinstall is needed. The replay covers
+calls from all three, broken down by agent. The guard denies any agent attempt to write that
 file or run this script, and this script refuses to run without a terminal, so only you can
 change it.
 
@@ -35,8 +37,10 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from jev_guard import config, policy  # noqa: E402
+from jev_guard import config, policy, rules  # noqa: E402
+import configure_settings  # noqa: E402
 import review_log  # noqa: E402
+from review_log import AGENT_NAMES, entry_host  # noqa: E402
 
 FORMAT_VERSION = 1
 
@@ -177,6 +181,7 @@ class Replay:
     signals: Counter
     entries: list[tuple[dict, str]]  # (entry, decision under the replayed policy)
     rule_floor_unreplayed: int       # rule asks logged before cwd/project were recorded
+    asks_by_agent: Counter
 
     @property
     def asks_per_day(self) -> float:
@@ -199,13 +204,14 @@ def covered_days(entries: list[dict], days: int) -> int:
 
 
 def run_replay(entries: list[dict], pol: dict, days: int) -> Replay:
-    decisions, signals, results, unreplayed = Counter(), Counter(), [], 0
+    decisions, signals, results, unreplayed, by_agent = Counter(), Counter(), [], 0, Counter()
     for e in entries:
         decision = review_log.replay(e, pol)
         decisions[decision] += 1
         results.append((e, decision))
         if decision != "ask":
             continue
+        by_agent[entry_host(e)] += 1
         if "nouls" in e:
             for name, _ in policy.route(e["nouls"], e["severity"],
                                         e.get("severity_confidence", 1.0), pol).fired:
@@ -214,7 +220,8 @@ def run_replay(entries: list[dict], pol: dict, days: int) -> Replay:
             signals["code rule"] += 1
             if not e.get("cwd"):
                 unreplayed += 1  # replayed from the log or estimated
-    return Replay(covered_days(entries, days), len(entries), decisions, signals, results, unreplayed)
+    return Replay(covered_days(entries, days), len(entries), decisions, signals, results,
+                  unreplayed, by_agent)
 
 
 # Leading `VAR=value;` and `cd dir &&` steps hide the interesting part of a command.
@@ -223,13 +230,17 @@ PREAMBLE = re.compile(r"^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s*;|cd\s+\S+\s*(?:&&|;
 
 def command_text(entry: dict, width: int = 96) -> str:
     tool_input = entry.get("input") or {}
+    tool = entry.get("tool", "?")
+    path_key = rules.FILE_WRITE_TOOLS.get(tool) or rules.FILE_READ_TOOLS.get(tool)
     text = (tool_input.get("command") or tool_input.get("CommandLine")
+            or (path_key and tool_input.get(path_key))
             or tool_input.get("file_path") or tool_input.get("Path") or tool_input.get("path")
             or json.dumps(tool_input))
     text = " ".join(str(text).split())
     while (stripped := PREAMBLE.sub("", text, count=1)) != text and stripped:
         text = stripped
-    text = f"[{entry.get('tool', '?')}] {text}"
+    host = entry_host(entry)
+    text = f"[{tool}] {text}" if host == "claude" else f"[{host} {tool}] {text}"
     return text if len(text) <= width else text[: width - 1] + "…"
 
 
@@ -272,8 +283,49 @@ def wrap(text: str, indent: str = "  ", width: int = 88) -> str:
 
 
 def describe_replay(label: str, r: Replay) -> str:
-    return (f"{label}: {r.decisions['ask']} prompts and {r.decisions['deny']} blocks over "
+    text = (f"{label}: {r.decisions['ask']} prompts and {r.decisions['deny']} blocks over "
             f"{r.days} day(s) of {r.total} screened calls ({r.asks_per_day:.1f} prompts/day)")
+    if len(r.asks_by_agent) > 1:
+        text += " · " + ", ".join(f"{AGENT_NAMES[k]} {v}" for k, v in r.asks_by_agent.most_common())
+    return text
+
+
+def calls_by_agent(entries: list[dict]) -> str:
+    counts = Counter(entry_host(e) for e in entries)
+    return ", ".join(f"{AGENT_NAMES[k]} {counts[k]}" for k in AGENT_NAMES)
+
+
+def configured_agents(home: Path | None = None) -> dict[str, bool]:
+    """Which agents have the guard hooked in, read from their config at the default paths."""
+    home = home or Path.home()
+
+    def has_hook(path: Path, groups) -> bool:
+        try:
+            data = json.loads(path.read_text())
+            return any(configure_settings.is_guard_group(g) for g in groups(data))
+        except (OSError, ValueError, AttributeError, TypeError):
+            return False
+
+    return {
+        "claude": has_hook(home / ".claude" / "settings.json",
+                           lambda d: d.get("hooks", {}).get("PreToolUse", [])),
+        "agy": has_hook(home / ".gemini" / "config" / "hooks.json",
+                        lambda d: [g for sec in d.values() if isinstance(sec, dict)
+                                   for g in sec.get("PreToolUse", [])]),
+        "pi": (home / ".pi" / "agent" / "extensions" / "jev-guard.ts").exists(),
+    }
+
+
+def describe_agents(home: Path | None = None) -> str:
+    hooked = configured_agents(home)
+    on = [AGENT_NAMES[k] for k, v in hooked.items() if v]
+    off = [k for k, v in hooked.items() if not v]
+    text = f"Applies to every hooked agent: {', '.join(on) or 'none yet'}."
+    if off:
+        target = off[0] if len(off) == 1 else "all"
+        text += (f" Not hooked: {', '.join(AGENT_NAMES[k] for k in off)} "
+                 f"(run scripts/configure_settings.py --target {target}).")
+    return text
 
 
 def ask_score(q: Question, current: float, entries: list[dict], index: int) -> int | None:
@@ -336,7 +388,9 @@ def questionnaire(path: Path, days: int) -> int:
     entries = window(days)
     print(__doc__.split("\n\n")[0])
     print(f"\nActive policy: {source} ({path})")
-    print(f"Your audit log has {len(entries)} screened calls in the last {days} days.")
+    print(wrap(describe_agents(), indent=""))
+    print(f"Your audit log has {len(entries)} screened calls in the last {days} days "
+          f"({calls_by_agent(entries)}).")
     print(wrap("What can't be changed here: catastrophic commands are always blocked, a "
                "hazard Jev is confident about still asks or blocks, and writes to the guard, "
                "agent settings, dotfiles or outside the project still ask.", indent=""))
@@ -383,6 +437,7 @@ def questionnaire(path: Path, days: int) -> int:
 def show(path: Path, days: int) -> int:
     active, source = policy.load_user(path)
     print(f"Active policy: {source} ({path})")
+    print(describe_agents())
     for q in QUESTIONS:
         print(f"  {q.title:30} threshold {q.current(active):.2f}")
     entries = window(days)

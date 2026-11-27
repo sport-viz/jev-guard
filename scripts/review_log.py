@@ -26,6 +26,14 @@ sys.path.insert(0, str(REPO))
 from jev_guard import config, policy, rules  # noqa: E402
 
 RANK = {"pass": 0, "ask": 1, "deny": 2}
+AGENT_NAMES = {"claude": "Claude Code", "agy": "Antigravity", "pi": "Pi"}
+
+
+def entry_host(entry: dict) -> str:
+    """Which agent made a logged call. Entries from before `host` was logged are inferred
+    from agent_type, which the agy and Pi adapters set to their own name."""
+    host = entry.get("host") or entry.get("agent_type")
+    return host if host in AGENT_NAMES else "claude"
 
 
 def load(path: Path, since: str | None = None) -> list[tuple[int, dict]]:
@@ -101,6 +109,7 @@ def summarize(entries: list[tuple[int, dict]]) -> list[str]:
     lines = [f"{len(rows)} screened calls (fast-path calls aren't logged)"]
     lines.append("decisions: " + ", ".join(f"{k} {v}" for k, v in Counter(e["decision"] for e in rows).most_common()))
     lines.append("stages:    " + ", ".join(f"{k} {v}" for k, v in Counter(e["stage"] for e in rows).most_common()))
+    lines.append("agents:    " + ", ".join(f"{AGENT_NAMES[k]} {v}" for k, v in Counter(entry_host(e) for e in rows).most_common()))
     lines.append("tools:     " + ", ".join(f"{k} {v}" for k, v in Counter(e["tool"] for e in rows).most_common(8)))
     jev = [e["jev_latency_ms"] for e in rows if "jev_latency_ms" in e]
     total = [e["total_ms"] for e in rows if "total_ms" in e]

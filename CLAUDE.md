@@ -19,7 +19,7 @@ Use the uv-managed venv at `.venv`.
 .venv/bin/python evals/run_eval.py --show inject_        # full signals for matching cases
 .venv/bin/python scripts/review_log.py [--since DATE] [--replay]   # review the audit log
 scripts/install.sh                               # run tests, copy to ~/.claude/jev-guard, smoke test
-.venv/bin/python scripts/setup_policy.py [--show|--reset]   # user-only questionnaire for ask thresholds (needs a TTY)
+.venv/bin/python scripts/setup_policy.py [--show|--reset]   # user-only questionnaire for ask thresholds, shared by all agents (needs a TTY)
 .venv/bin/python scripts/configure_settings.py [--target claude|agy|pi|all] [--dry-run|--remove]  # configure agent hooks/extensions
 ```
 

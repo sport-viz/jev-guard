@@ -118,3 +118,34 @@ def test_old_entries_get_estimated_rule_replays():
     assert sp.review_log.replay(tmp_write, policy.POLICIES["default"]) == "pass"
     assert sp.review_log.replay(dotfile, policy.POLICIES["default"]) == "ask"
     assert sp.review_log.replay(message, policy.POLICIES["default"]) == "pass"
+
+
+def test_replay_and_examples_cover_every_agent():
+    entries = [
+        entry("2026-11-20T10:00", nouls={**QUIET, "external_effect": 0.8}),
+        entry("2026-11-20T11:00", agent_type="agy", tool="run_command",
+              input={"CommandLine": "git push"}, nouls={**QUIET, "external_effect": 0.8}),
+        entry("2026-11-20T12:00", host="pi", tool="write", input={"path": "/x/y.py"},
+              nouls={**QUIET, "external_effect": 0.8}),
+        entry("2026-11-20T13:00", agent_type="general-purpose"),
+    ]
+    r = sp.run_replay(entries, policy.POLICIES["default"], 14)
+    assert r.asks_by_agent == {"claude": 1, "agy": 1, "pi": 1}
+    assert "Antigravity 1" in sp.describe_replay("now", r)
+    assert sp.calls_by_agent(entries) == "Claude Code 2, Antigravity 1, Pi 1"
+    assert sp.command_text(entries[1]) == "[agy run_command] git push"
+    assert sp.command_text(entries[2]) == "[pi write] /x/y.py"
+    agy_edit = entry("t", agent_type="agy", tool="write_to_file", input={"TargetFile": "/a.py"})
+    assert sp.command_text(agy_edit) == "[agy write_to_file] /a.py"
+
+
+def test_describe_agents_names_unhooked_agents(tmp_path):
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text(json.dumps(
+        {"hooks": {"PreToolUse": [{"hooks": [{"command": "py jev_guard/hook.py"}]}]}}))
+    (tmp_path / ".gemini" / "config").mkdir(parents=True)
+    (tmp_path / ".gemini" / "config" / "hooks.json").write_text(json.dumps(
+        {"jev-guard": {"PreToolUse": [{"hooks": [{"command": "py jev_guard/hook.py --host agy"}]}]}}))
+    assert sp.configured_agents(tmp_path) == {"claude": True, "agy": True, "pi": False}
+    text = sp.describe_agents(tmp_path)
+    assert "Claude Code, Antigravity" in text and "--target pi" in text

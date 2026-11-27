@@ -238,6 +238,7 @@ def main(stdin=sys.stdin, stdout=sys.stdout, assess=jev.assess, argv: list[str] 
     if decision.stage != "fast_path":
         audit.record({
             "mode": mode,
+            "host": host,
             "session_id": hook_input.get("session_id"),
             "agent_type": hook_input.get("agent_type"),
             "tool": tool_name,

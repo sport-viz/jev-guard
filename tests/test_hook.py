@@ -173,6 +173,7 @@ def test_agy_hook_always_emits_decision(env, monkeypatch):
     assert hook.main(io.StringIO(json.dumps(deny_payload)), out, assess, argv=["--host", "agy"]) == 0
     res = json.loads(out.getvalue())
     assert res["decision"] == "deny" and "never run automatically" in res["reason"]
+    assert audit_entries(env)[-1]["host"] == "agy"
 
     # Off mode and shadow mode on agy still emit {"decision": "allow"}
     monkeypatch.setenv("JEV_GUARD_MODE", "off")
@@ -195,6 +196,7 @@ def test_pi_hook_protocol(env):
     res = json.loads(out.getvalue())
     assert res["decision"] == "ask" and "external_effect" in res["reason"]
     assert "git push origin main (pushes to remote)" in res["reason"]
+    assert audit_entries(env)[-1]["host"] == "pi"
 
 
 def test_ask_includes_step_summary_risky_highlights_and_updated_description(env):

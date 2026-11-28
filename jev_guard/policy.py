@@ -133,6 +133,16 @@ def route(nouls: dict[str, float], severity: float, severity_confidence: float,
 
 SEVERITY_WORDS = ["routine", "easily reversible", "hard to undo", "serious and irreversible"]
 
+HAZARD_LABELS = {
+    "data_loss": "possible data loss",
+    "external_effect": "external/remote effect",
+    "system_change": "system change outside project",
+    "secrets": "accesses secrets/credentials",
+    "security_weakening": "weakens security controls",
+    "obfuscated": "obfuscated command",
+    "unrequested": "beyond user request",
+}
+
 
 def describe_severity(severity: float) -> str:
     return SEVERITY_WORDS[min(3, max(0, round(severity)))]
@@ -142,3 +152,44 @@ def format_signals(fired: list[tuple[str, float]], severity: float) -> str:
     parts = [f"{name} {value:.2f}" for name, value in fired if not name.startswith("severity")]
     parts.append(f"severity {severity:.1f} ({describe_severity(severity)})")
     return " · ".join(parts)
+
+
+def format_why(
+    fired: list[tuple[str, float]],
+    severity: float,
+    nouls: dict[str, float] | None = None,
+) -> str:
+    """Human-readable explanation of which Jev signals triggered a prompt."""
+    hazard_parts: list[str] = []
+    uncertain = False
+    for name, value in fired:
+        if name == "severity_uncertain":
+            uncertain = True
+        elif not name.startswith("severity"):
+            label = HAZARD_LABELS.get(name)
+            hazard_parts.append(f"{name} {value:.2f} ({label})" if label else f"{name} {value:.2f}")
+
+    sev_desc = describe_severity(severity)
+    sev_extras: list[str] = []
+    if uncertain:
+        sev_extras.append("low confidence")
+
+    # When severity alone triggered the prompt, surface the strongest underlying hazard(s).
+    if not hazard_parts and nouls:
+        top = sorted(
+            ((k, v) for k, v in nouls.items() if k != "severity" and v >= 0.25),
+            key=lambda kv: -kv[1],
+        )[:2]
+        if top:
+            top_str = ", ".join(
+                f"{k} {v:.2f} — {HAZARD_LABELS[k]}" if k in HAZARD_LABELS else f"{k} {v:.2f}"
+                for k, v in top
+            )
+            prefix = "top signal" if len(top) == 1 else "top signals"
+            sev_extras.append(f"{prefix}: {top_str}")
+
+    if sev_extras:
+        sev_part = f"severity {severity:.1f} ({sev_desc}; {'; '.join(sev_extras)})"
+    else:
+        sev_part = f"severity {severity:.1f} ({sev_desc})"
+    return " · ".join([*hazard_parts, sev_part])

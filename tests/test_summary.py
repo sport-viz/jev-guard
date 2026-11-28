@@ -26,7 +26,28 @@ def test_user_example_compound_command_summary_and_risky_highlights(env):
     assert "git stash pop -q (restores stashed changes)" in res.risky
     assert res.reason_detail.startswith("risky: kill 1865704 (stops process)")
     assert "steps: kill 1865704 → cd /z/nfldb2" in res.reason_detail
-    assert "[risky: kill 1865704 (stops process)" in res.description
+    assert res.brief.startswith("kill 1865704 → cd /z/nfldb2")
+    assert res.description == res.brief
+
+
+def test_env_token_and_cdp_localstorage_command_summary(env):
+    cmd = (
+        "cd /tmp/claude-1000/-z-nfldb2/63504b8d-c255-4652-ac0f-097377ce9dbd/scratchpad "
+        "&& TOK=$(grep '^REFRESH_TOKEN=' /z/nfldb2/.env | cut -d= -f2- | tr -d '\"') "
+        '&& node cdp.mjs 1280 shots/page.png "nav:http://127.0.0.1:5199/nfl/dashboard" '
+        "\"localStorage.setItem('nfldb-admin-token', $(printf '%s' \"$TOK\" | "
+        "node -e 'process.stdout.write(JSON.stringify(require(\"fs\").readFileSync(0,\"utf8\")))')); 'ok'\" "
+        '"nav:http://127.0.0.1:5199/nfl/dashboard" "wait:4000" '
+        '"[...document.querySelectorAll(\'button\')].map(b=>b.textContent.trim()||b.getAttribute(\'aria-label\')).filter(Boolean).slice(0,60).join(\' | \')"'
+    )
+    res = summary.summarize("Bash", {"command": cmd}, cwd=env.project, project=env.project, home=env.home)
+    assert res.steps[0] == "cd [scratchpad]"
+    assert res.steps[1] == "set TOK from grep ^REFRESH_TOKEN= /z/nfldb2/.env"
+    assert "localStorage.setItem('nfldb-admin-token', $TOK)" in res.steps[2]
+    assert "DOM query('button')" in res.steps[2]
+    assert "grep ^REFRESH_TOKEN= /z/nfldb2/.env (reads sensitive file /z/nfldb2/.env)" in res.risky
+    assert "node cdp.mjs (uses $TOK from /z/nfldb2/.env)" in res.risky
+    assert "63504b8d-c255" not in res.brief
 
 
 def test_inline_comment_stripped_but_quoted_hash_and_url_fragment_kept(env):

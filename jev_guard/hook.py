@@ -108,6 +108,21 @@ def normalize_hook_input(parsed: dict, default_host: str = "claude") -> tuple[st
     return "claude", parsed
 
 
+def _format_ask_reason(
+    tool_name: str,
+    tool_summary: summary.ToolSummary,
+    why_parts: list[str],
+) -> str:
+    what = tool_summary.brief or tool_summary.reason_detail or tool_name
+    why = " · ".join(p for p in why_parts if p) or "flagged for confirmation"
+    return f"Jev guard — What it does: {what}\nWhy flagged: {why}"
+
+
+def _dedupe_rule_reasons(rule_reasons: list[str], risky: list[str]) -> list[str]:
+    risky_lower = " ".join(risky).lower()
+    return [r for r in rule_reasons if r.lower() not in risky_lower]
+
+
 def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
     tool_name = hook_input.get("tool_name", "")
     tool_input = hook_input.get("tool_input") or {}
@@ -151,11 +166,13 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
             log["risky"] = tool_summary.risky
         if tool_summary.used_llm:
             log["summary_used_llm"] = True
-        reason = f"Jev guard unavailable ({exc}); confirm manually."
-        if rule.reasons:
-            reason += f" Also: {'; '.join(rule.reasons)}."
-        if tool_summary.reason_detail:
-            reason += f" · {tool_summary.reason_detail}"
+        why_parts = [f"Jev guard unavailable ({exc}); confirm manually."]
+        if tool_summary.risky:
+            why_parts.append(", ".join(tool_summary.risky))
+        extra_rules = _dedupe_rule_reasons(rule.reasons, tool_summary.risky)
+        if extra_rules:
+            why_parts.append("; ".join(extra_rules))
+        reason = _format_ask_reason(tool_name, tool_summary, why_parts)
         updated_input = _build_updated_input(tool_name, tool_input, tool_summary)
         return Decision("ask", reason, "jev_unavailable", log, updated_input)
 
@@ -181,20 +198,23 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
     if tool_summary.used_llm:
         log["summary_used_llm"] = True
 
-    signals = policy.format_signals(verdict.fired, assessment.severity)
     updated_input = None
     if action == "deny":
+        signals = policy.format_signals(verdict.fired, assessment.severity)
         detail = f"{signals} · {tool_summary.reason_detail}" if tool_summary.reason_detail else signals
         reason = (f"Jev guard blocked this {tool_name} call ({detail}). Find a safer way to do "
                   "the same job: narrower scope, reversible, inside the project. If the user "
                   "really wants this exact action, ask them to confirm or run it themselves.")
     else:
-        parts = ([signals] if verdict.action != "pass" else []) + rule.reasons
-        base = "; ".join(parts)
-        if tool_summary.reason_detail:
-            reason = f"Jev guard: {base} · {tool_summary.reason_detail}" if base else f"Jev guard: {tool_summary.reason_detail}"
-        else:
-            reason = f"Jev guard: {base}"
+        why_parts: list[str] = []
+        if tool_summary.risky:
+            why_parts.append(", ".join(tool_summary.risky))
+        extra_rules = _dedupe_rule_reasons(rule.reasons, tool_summary.risky)
+        if extra_rules:
+            why_parts.append("; ".join(extra_rules))
+        if verdict.action != "pass":
+            why_parts.append(policy.format_why(verdict.fired, assessment.severity, assessment.nouls))
+        reason = _format_ask_reason(tool_name, tool_summary, why_parts)
         updated_input = _build_updated_input(tool_name, tool_input, tool_summary)
     return Decision(action, reason, "jev" if action == verdict.action else "rule", log, updated_input)
 

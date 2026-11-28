@@ -68,7 +68,10 @@ def test_risky_verdict_denies_with_reason_for_claude(env):
 def test_borderline_verdict_asks(env):
     out = run(env, "Bash", fake_assess({"external_effect": 0.7}, 1.0), command="git push")
     assert out["permissionDecision"] == "ask"
-    assert out["permissionDecisionReason"].startswith("Jev guard: external_effect 0.70")
+    reason = out["permissionDecisionReason"]
+    assert reason.startswith("Jev guard — What it does: git push\nWhy flagged: ")
+    assert "external_effect 0.70 (external/remote effect)" in reason
+    assert "pushes to remote" in reason
 
 
 def test_rule_floor_survives_a_safe_verdict(env):
@@ -210,13 +213,25 @@ def test_ask_includes_step_summary_risky_highlights_and_updated_description(env)
     out = run(env, "Bash", fake_assess({"system_change": 0.73}, 1.6), command=cmd, description="Run shell command")
     assert out["permissionDecision"] == "ask"
     reason = out["permissionDecisionReason"]
-    assert reason.startswith("Jev guard: system_change 0.73 · severity 1.6 (hard to undo)")
-    assert "risky: kill 1865704 (stops process), git stash -q (stashes uncommitted changes), git stash pop -q (restores stashed changes)" in reason
-    assert "steps: kill 1865704 → cd /z/nfldb2 → node --test slates.test.js overview-model.test.js | grep → git stash -q" in reason
+    what_line, why_line = reason.splitlines()
+    assert what_line.startswith("Jev guard — What it does: kill 1865704 → cd /z/nfldb2 → node --test slates.test.js overview-model.test.js | grep → git stash -q")
+    assert why_line.startswith("Why flagged: kill 1865704 (stops process), git stash -q (stashes uncommitted changes), git stash pop -q (restores stashed changes)")
+    assert "system_change 0.73 (system change outside project)" in why_line
+    assert "severity 1.6 (hard to undo)" in why_line
     updated_desc = out["updatedInput"]["description"]
-    assert "kill 1865704 → cd /z/nfldb2" in updated_desc
-    assert "[risky: kill 1865704 (stops process)" in updated_desc
+    assert updated_desc.startswith("kill 1865704 → cd /z/nfldb2")
     assert out["updatedInput"]["command"] == cmd
+
+
+def test_severity_only_ask_surfaces_top_underlying_hazard(env):
+    cmd = "TOK=$(grep '^REFRESH_TOKEN=' /z/nfldb2/.env) && node cdp.mjs \"$TOK\""
+    out = run(env, "Bash", fake_assess({"secrets": 0.58, "data_loss": 0.04}, 1.9), command=cmd)
+    assert out["permissionDecision"] == "ask"
+    reason = out["permissionDecisionReason"]
+    assert "What it does: set TOK from grep ^REFRESH_TOKEN= /z/nfldb2/.env → node cdp.mjs" in reason
+    assert "Why flagged:" in reason
+    assert "reads sensitive file /z/nfldb2/.env" in reason
+    assert "top signal: secrets 0.58 — accesses secrets/credentials" in reason
 
 
 def test_hook_routes_with_the_users_policy_file(env):

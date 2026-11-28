@@ -57,12 +57,18 @@ INLINE_RISKY_PATTERNS = [
     (re.compile(r"\bopen\([^)]*,\s*['\"][wa+]+['\"]"), "writes file"),
 ]
 CONTENT_PIPE_SHELL_RE = re.compile(r"\b(curl|wget|base64)\b[^|\n]*\|\s*(sudo\s+)?(sh|bash|zsh)\b")
+SCRATCH_DIR_RE = re.compile(r"^/tmp/claude-\d+/[^/]+/[0-9a-f-]{8,}(/.*)?$")
+VAR_REF_RE = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?")
+STORAGE_SET_RE = re.compile(r"\b(localStorage|sessionStorage)\.setItem\(\s*(['\"][^'\"]+['\"])")
+DOM_QUERY_RE = re.compile(r"\bdocument\.querySelector(?:All)?\(\s*(['\"][^'\"]+['\"])")
+ASSIGN_FILTER_COMMANDS = {"cut", "tr", "head", "tail", "sed", "awk", "xargs"}
 
 
 @dataclass
 class ToolSummary:
     steps: list[str] = field(default_factory=list)
     risky: list[str] = field(default_factory=list)
+    brief: str = ""
     description: str = ""
     reason_detail: str = ""
     complex_or_unparseable: bool = False
@@ -70,9 +76,17 @@ class ToolSummary:
 
 
 def _short_path(path: str, home: str = "") -> str:
-    """Shorten home prefix to `~` while preserving external/dotfile visibility."""
+    """Shorten home prefix to `~` and Claude scratchpad dirs to `[scratchpad]`."""
     if not path:
         return path
+    m = SCRATCH_DIR_RE.match(path)
+    if m:
+        rest = m.group(1) or ""
+        if rest == "/scratchpad":
+            return "[scratchpad]"
+        if rest.startswith("/scratchpad/"):
+            return "[scratchpad]" + rest[len("/scratchpad") :]
+        return "[scratch]" + rest
     if home and (path == home or path.startswith(home.rstrip("/") + "/")):
         return "~" + path[len(home.rstrip("/")) :]
     return path
@@ -112,14 +126,66 @@ def _preprocess_shell(text: str) -> tuple[str, list[tuple[str, str]], bool]:
     i, n = 0, len(text)
     quote: str | None = None
 
+    def extract_dollar_sub(start: int) -> tuple[str, str, int]:
+        depth = 1
+        j = start + 2
+        q2: str | None = None
+        while j < n and depth > 0:
+            c2 = text[j]
+            if q2:
+                if c2 == "\\" and q2 == '"' and j + 1 < n:
+                    j += 2
+                    continue
+                if c2 == q2:
+                    q2 = None
+            else:
+                if c2 in ('"', "'"):
+                    q2 = c2
+                elif c2 == "(":
+                    depth += 1
+                elif c2 == ")":
+                    depth -= 1
+            j += 1
+        raw_sub = " ".join(text[start:j].split())
+        inner = text[start + 2 : j - 1] if depth == 0 else text[start + 2 :]
+        return raw_sub, inner, j
+
+    def extract_backtick_sub(start: int) -> tuple[str, str, int]:
+        j = start + 1
+        while j < n and text[j] != "`":
+            if text[j] == "\\" and j + 1 < n:
+                j += 2
+            else:
+                j += 1
+        raw_sub = " ".join(text[start : min(n, j + 1)].split())
+        inner = text[start + 1 : j]
+        return raw_sub, inner, min(n, j + 1)
+
     while i < n:
         c = text[i]
         if quote:
+            if quote == '"' and c == "\\" and i + 1 < n:
+                out.append(text[i : i + 2])
+                i += 2
+                continue
+            if quote == '"' and c == "$" and i + 1 < n and text[i + 1] == "(":
+                has_complex = True
+                raw_sub, inner, j = extract_dollar_sub(i)
+                idx = len(subs)
+                subs.append((raw_sub, inner))
+                out.append(f"__JEV_SUB_{idx}__")
+                i = j
+                continue
+            if quote == '"' and c == "`":
+                has_complex = True
+                raw_sub, inner, j = extract_backtick_sub(i)
+                idx = len(subs)
+                subs.append((raw_sub, inner))
+                out.append(f"__JEV_SUB_{idx}__")
+                i = j
+                continue
             out.append(c)
-            if c == "\\" and quote == '"' and i + 1 < n:
-                i += 1
-                out.append(text[i])
-            elif c == quote:
+            if c == quote:
                 quote = None
             i += 1
             continue
@@ -138,27 +204,7 @@ def _preprocess_shell(text: str) -> tuple[str, list[tuple[str, str]], bool]:
             continue
         if c == "$" and i + 1 < n and text[i + 1] == "(":
             has_complex = True
-            depth = 1
-            j = i + 2
-            q2: str | None = None
-            while j < n and depth > 0:
-                c2 = text[j]
-                if q2:
-                    if c2 == "\\" and q2 == '"' and j + 1 < n:
-                        j += 2
-                        continue
-                    if c2 == q2:
-                        q2 = None
-                else:
-                    if c2 in ('"', "'"):
-                        q2 = c2
-                    elif c2 == "(":
-                        depth += 1
-                    elif c2 == ")":
-                        depth -= 1
-                j += 1
-            raw_sub = " ".join(text[i:j].split())
-            inner = text[i + 2 : j - 1] if depth == 0 else text[i + 2 :]
+            raw_sub, inner, j = extract_dollar_sub(i)
             idx = len(subs)
             subs.append((raw_sub, inner))
             out.append(f"__JEV_SUB_{idx}__")
@@ -166,18 +212,11 @@ def _preprocess_shell(text: str) -> tuple[str, list[tuple[str, str]], bool]:
             continue
         if c == "`":
             has_complex = True
-            j = i + 1
-            while j < n and text[j] != "`":
-                if text[j] == "\\" and j + 1 < n:
-                    j += 2
-                else:
-                    j += 1
-            raw_sub = " ".join(text[i : min(n, j + 1)].split())
-            inner = text[i + 1 : j]
+            raw_sub, inner, j = extract_backtick_sub(i)
             idx = len(subs)
             subs.append((raw_sub, inner))
             out.append(f"__JEV_SUB_{idx}__")
-            i = min(n, j + 1)
+            i = j
             continue
         out.append(c)
         i += 1
@@ -226,6 +265,9 @@ def _parse_for_summary(command: str) -> tuple[list[shell.SimpleCommand], list[tu
         if argv:
             current = shell.SimpleCommand(argv, redirects, sudo, piped_from=pipe_source)
             commands.append(current)
+        elif words and all(shell.ASSIGNMENT.match(w) for w in words):
+            current = shell.SimpleCommand(["__assign__", *words], redirects, sudo, piped_from=pipe_source)
+            commands.append(current)
         elif redirects:
             current = shell.SimpleCommand([":"], redirects, sudo, piped_from=pipe_source)
             commands.append(current)
@@ -265,6 +307,52 @@ def _format_write_redirects(cmd: shell.SimpleCommand, home: str = "") -> str:
     return (" " + " ".join(parts)) if parts else ""
 
 
+def _summarize_arg(arg: str, home: str = "") -> str:
+    """Summarize long embedded JS/browser arguments into concise readable labels."""
+    if len(arg) > 42:
+        m = STORAGE_SET_RE.search(arg)
+        if m:
+            storage, key = m.group(1), m.group(2)
+            vars_used = sorted(set(VAR_REF_RE.findall(arg)))
+            val = ", ".join(f"${v}" for v in vars_used) if vars_used else "..."
+            return f"{storage}.setItem({key}, {val})"
+        m = DOM_QUERY_RE.search(arg)
+        if m:
+            return f"DOM query({m.group(1)})"
+        if "document.cookie" in arg:
+            return "document.cookie"
+    return _quote_if_needed(_display_arg(arg, home), 42)
+
+
+def _is_high_signal_arg(arg: str) -> bool:
+    return any(
+        marker in arg
+        for marker in ("localStorage", "sessionStorage", "document.cookie", "DOM query", "$(", "$", "http://", "https://")
+    )
+
+
+def _format_assignment(assign: str, home: str = "", depth: int = 0) -> str:
+    var, val = assign.split("=", 1)
+    inner = ""
+    if val.startswith("$(") and val.endswith(")"):
+        inner = val[2:-1].strip()
+    elif val.startswith("`") and val.endswith("`"):
+        inner = val[1:-1].strip()
+    if inner and depth < 2:
+        inner_cmds, _, ok, _ = _parse_for_summary(inner)
+        if ok and inner_cmds:
+            # Drop trailing text-formatting filters (cut, tr, sed, etc.) so the data source stands out
+            primary = inner_cmds[0]
+            rest = inner_cmds[1:]
+            if rest and all(c.piped_from is not None and c.name in ASSIGN_FILTER_COMMANDS for c in rest):
+                src = _format_single_command(primary, home=home, depth=depth + 1)
+            else:
+                inner_steps, _, _, _ = _summarize_shell_steps(inner, home=home, depth=depth + 1)
+                src = " → ".join(inner_steps) if inner_steps else _quote_if_needed(inner, 48)
+            return f"set {var} from {src}"
+    return f"{var}={_quote_if_needed(_display_arg(val, home), 28)}"
+
+
 def _format_single_command(cmd: shell.SimpleCommand, home: str = "", depth: int = 0) -> str:
     prefix = "sudo " if cmd.sudo else ""
     name = cmd.name
@@ -273,6 +361,10 @@ def _format_single_command(cmd: shell.SimpleCommand, home: str = "", depth: int 
 
     if name == ":" and redir:
         return f"{prefix}{redir.strip()}"
+
+    if name == "__assign__":
+        formatted = [_format_assignment(a, home=home, depth=depth) for a in args]
+        return f"{prefix}{', '.join(formatted)}{redir}"
 
     # Nested shell `bash -c "..."` / `eval ...`
     if depth < 2 and name in shell.SHELLS and "-c" in args:
@@ -345,14 +437,24 @@ def _format_single_command(cmd: shell.SimpleCommand, home: str = "", depth: int 
             filtered.append(_quote_if_needed(_display_arg(a, home), 48))
         args_to_show = filtered
     else:
-        args_to_show = [
-            _quote_if_needed(_display_arg(a, home), 42)
+        raw_args = [
+            _summarize_arg(a, home)
             for a in args
             if a not in NOISY_FLAGS and not a.startswith("--test-reporter=")
         ]
+        # Deduplicate repeated identical args (e.g. duplicate nav:URL steps) when the arg list is long
+        if len(raw_args) > 6:
+            args_to_show = list(dict.fromkeys(raw_args))
+        else:
+            args_to_show = raw_args
 
     if len(args_to_show) > 6:
-        shown = [*args_to_show[:4], f"(+{len(args_to_show) - 5} more)", args_to_show[-1]]
+        head = args_to_show[:3]
+        tail = args_to_show[-1]
+        middle = args_to_show[3:-1]
+        important = [a for a in middle if _is_high_signal_arg(a)][:2]
+        omitted = len(middle) - len(important)
+        shown = [*head, *important, *([f"(+{omitted} more)"] if omitted > 0 else []), tail]
     else:
         shown = args_to_show
     body = " ".join([name, *shown]).strip()
@@ -560,10 +662,40 @@ def _summarize_shell_steps(
         steps.append(step_str)
 
     risky: list[str] = []
+    tainted_vars: dict[str, str] = {}  # var -> sensitive file path
     for cmd in commands:
+        if cmd.name == "__assign__":
+            for a in cmd.args:
+                if "=" not in a:
+                    continue
+                var, val = a.split("=", 1)
+                inner = ""
+                if val.startswith("$(") and val.endswith(")"):
+                    inner = val[2:-1]
+                elif val.startswith("`") and val.endswith("`"):
+                    inner = val[1:-1]
+                if inner and depth < 2:
+                    _, sub_risky, _, _ = _summarize_shell_steps(inner, cwd, project, home, artifact_dir, depth=depth + 1)
+                    for item in sub_risky:
+                        if item not in risky:
+                            risky.append(item)
+                        m = re.search(r"reads sensitive file ([^),]+)", item)
+                        if m and var not in tainted_vars:
+                            tainted_vars[var] = m.group(1).strip()
+            continue
+
         for item in _detect_command_risks(cmd, cwd, project, home, artifact_dir):
             if item not in risky:
                 risky.append(item)
+        if tainted_vars:
+            joined_args = " ".join(cmd.args)
+            used = [v for v in tainted_vars if re.search(rf"\$\{{?{re.escape(v)}\}}?\b", joined_args)]
+            if used:
+                parts = [f"${v} from {tainted_vars[v]}" for v in used]
+                taint_item = f"{cmd.name} {cmd.args[0] if cmd.args else ''} (uses {', '.join(parts)})".strip()
+                taint_item = " ".join(taint_item.split())
+                if taint_item not in risky:
+                    risky.append(taint_item)
         # Also inspect inside `bash -c` / `eval`
         if depth < 2 and cmd.name in shell.SHELLS and "-c" in cmd.args:
             idx = cmd.args.index("-c")
@@ -826,10 +958,9 @@ def summarize(
             used_llm = True
 
     steps_str = " → ".join(steps) if steps else tool_name
-    if llm_text:
-        steps_str = f"{llm_text} ({steps_str})" if steps and llm_text != steps_str else llm_text
+    brief = llm_text if llm_text else steps_str
 
-    # Format `description` (for Claude Code's top summary line) and `reason_detail` (for Jev guard reason)
+    # Format `description` (for Claude Code's top summary line) and `reason_detail` (for logs/deny)
     if len(steps) <= 1 and not used_llm:
         if len(risky) == 1:
             if " | " in steps_str and not risky[0].startswith(steps_str):
@@ -842,18 +973,18 @@ def summarize(
             detail = f"risky: {', '.join(risky)} · steps: {steps_str}"
         else:
             detail = steps_str
-        description = detail
+        description = brief
     else:
         if risky:
-            description = f"{steps_str} [risky: {', '.join(risky)}]"
-            detail = f"risky: {', '.join(risky)} · steps: {steps_str}"
+            detail = f"risky: {', '.join(risky)} · steps: {brief}"
         else:
-            description = steps_str
-            detail = f"steps: {steps_str}"
+            detail = f"steps: {brief}"
+        description = brief
 
     return ToolSummary(
         steps=steps,
         risky=risky,
+        brief=brief,
         description=description,
         reason_detail=detail,
         complex_or_unparseable=is_complex,

@@ -89,6 +89,26 @@ class Question:
     def current(self, pol: dict) -> float:
         return policy.ask_threshold(self.key, pol) if self.is_hazard else pol[self.key]
 
+    def score(self, value: float) -> int:
+        return max(1, min(10, round(self.to_score(value))))
+
+    def fmt(self, value: float) -> str:
+        if self.key == "uncertain_min_severity" and value >= 2.5:
+            return "off"
+        return f"{value:.2f}"
+
+    def setting(self, value: float) -> str:
+        """`4 (threshold 0.70)`: the 1-10 answer and the threshold it stands for."""
+        return f"{self.score(value)} (threshold {self.fmt(value)})"
+
+
+def change(q: Question, before: float, after: float) -> str:
+    """`before → after` for one threshold, with which way it moves the prompts."""
+    if abs(before - after) < 1e-9:
+        return f"{q.setting(before)}, unchanged"
+    direction = "asks more often" if after < before else "asks less often"
+    return f"{q.setting(before)} → {q.setting(after)}, {direction}"
+
 
 QUESTIONS = [
     Question("data_loss", "Losing work or data",
@@ -328,9 +348,13 @@ def describe_agents(home: Path | None = None) -> str:
     return text
 
 
-def ask_score(q: Question, current: float, entries: list[dict], index: int) -> int | None:
-    """One question. Returns 1-10, or None to keep the current value."""
-    now = max(1, min(10, round(q.to_score(current))))
+def ask_score(q: Question, saved: float, pending: float, entries: list[dict],
+              index: int) -> int | None:
+    """One question. Returns 1-10, or None to keep the pending value.
+
+    `saved` is the threshold in effect now; `pending` is the one this session would save
+    (they differ when a question is re-asked after an earlier answer).
+    """
     print(f"\n{BOLD}{index}/{len(QUESTIONS)}  {q.title}{RESET}")
     print(wrap(q.scenario))
     examples = borderline_examples(entries, q.key)
@@ -338,16 +362,23 @@ def ask_score(q: Question, current: float, entries: list[dict], index: int) -> i
         print(f"  {DIM}From your log (calls this setting decides):{RESET}")
         for e, value in examples:
             print(f"  {DIM}  {value:.2f}  {command_text(e, 80)}{RESET}")
+    print(f"  Currently: {q.setting(saved)}")
+    if abs(pending - saved) > 1e-9:
+        print(f"  Your answer so far: {q.setting(pending)}")
+    print(f"  {DIM}Scale: 1 → threshold {q.fmt(q.to_value(1))} ... 10 → "
+          f"{q.fmt(q.to_value(10))}. A lower threshold asks more often.{RESET}")
     print("  How concerning is this to you? 1 = only stop me when Jev is confident,"
           " 10 = ask at any hint of it.")
+    now = q.score(pending)
     while True:
         raw = input(f"  1-10 [Enter keeps {now}]: ").strip().lower()
-        if raw == "":
-            return None
         if raw in {"q", "quit", "exit"}:
             raise KeyboardInterrupt
-        if raw.isdigit() and 1 <= int(raw) <= 10:
-            return int(raw)
+        if raw == "" or (raw.isdigit() and 1 <= int(raw) <= 10):
+            score = None if raw == "" else int(raw)
+            after = pending if score is None else q.to_value(score)
+            print(f"  {BOLD}Before / after:{RESET} {change(q, saved, after)}")
+            return score
         print("  Please type a number from 1 to 10, Enter to keep, or q to quit.")
 
 
@@ -395,7 +426,8 @@ def questionnaire(path: Path, days: int) -> int:
                "hazard Jev is confident about still asks or blocks, and writes to the guard, "
                "agent settings, dotfiles or outside the project still ask.", indent=""))
 
-    values = {q.key: q.current(active) for q in QUESTIONS}
+    saved = {q.key: q.current(active) for q in QUESTIONS}
+    values = dict(saved)
     answers: dict[str, int] = {}
     try:
         previous = json.loads(path.read_text()).get("answers", {}) if path.exists() else {}
@@ -404,7 +436,7 @@ def questionnaire(path: Path, days: int) -> int:
     answers.update({k: v for k, v in previous.items() if k in BY_KEY and isinstance(v, int)})
 
     def ask(q: Question, index: int) -> None:
-        score = ask_score(q, values[q.key], entries, index)
+        score = ask_score(q, saved[q.key], values[q.key], entries, index)
         if score is not None:
             answers[q.key] = score
             values[q.key] = q.to_value(score)
@@ -416,10 +448,9 @@ def questionnaire(path: Path, days: int) -> int:
         while True:
             after = run_replay(entries, build_policy(values), days)
             show_diff(entries, before, after)
-            print(f"\n{BOLD}Your answers{RESET}")
+            print(f"\n{BOLD}Your answers (before → after){RESET}")
             for i, q in enumerate(QUESTIONS, 1):
-                score = answers.get(q.key, round(q.to_score(values[q.key])))
-                print(f"  {i}. {q.title:30} {score:>2}  (threshold {values[q.key]:.2f})")
+                print(f"  {i}. {q.title:30} {change(q, saved[q.key], values[q.key])}")
             choice = input("\n[s]ave, change [1-9], or [q]uit without saving: ").strip().lower()
             if choice in {"s", "save"}:
                 save(policy_file_content(values, answers), path)

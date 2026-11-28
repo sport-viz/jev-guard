@@ -29,6 +29,29 @@ def test_defaults_sit_mid_scale():
     assert sp.hazard_value(1) == default["act_at"]
 
 
+def test_change_shows_before_and_after_thresholds():
+    q = sp.BY_KEY["data_loss"]
+    assert sp.change(q, 0.70, 0.55) == "4 (threshold 0.70) → 7 (threshold 0.55), asks more often"
+    assert sp.change(q, 0.70, 0.70) == "4 (threshold 0.70), unchanged"
+    off = sp.BY_KEY["uncertain_min_severity"]
+    assert sp.change(off, 1.5, 3.0).endswith("1 (threshold off), asks less often")
+
+
+def test_each_question_prints_current_and_new_threshold(monkeypatch, capsys):
+    q = sp.BY_KEY["data_loss"]
+    monkeypatch.setattr("builtins.input", lambda _: "7")
+    assert sp.ask_score(q, 0.70, 0.70, [], 1) == 7
+    out = capsys.readouterr().out
+    assert "Currently: 4 (threshold 0.70)" in out
+    assert "4 (threshold 0.70) → 7 (threshold 0.55)" in out
+
+    monkeypatch.setattr("builtins.input", lambda _: "")
+    assert sp.ask_score(q, 0.70, 0.55, [], 1) is None  # re-asked: Enter keeps the pending 7
+    out = capsys.readouterr().out
+    assert "Your answer so far: 7 (threshold 0.55)" in out
+    assert "→ 7 (threshold 0.55), asks more often" in out
+
+
 def test_saved_file_round_trips_through_the_hook_loader(tmp_path):
     answers = {"external_effect": 9, "security_weakening": 1, "uncertain_min_severity": 1}
     values = {k: sp.BY_KEY[k].to_value(s) for k, s in answers.items()}

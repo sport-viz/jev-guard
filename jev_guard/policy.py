@@ -131,6 +131,8 @@ def route(nouls: dict[str, float], severity: float, severity_confidence: float,
     return Verdict("pass")
 
 
+HAZARD_MAX = 1.0
+SEVERITY_MAX = 3.0
 SEVERITY_WORDS = ["routine", "easily reversible", "hard to undo", "serious and irreversible"]
 
 HAZARD_LABELS = {
@@ -167,7 +169,10 @@ def format_why(
             uncertain = True
         elif not name.startswith("severity"):
             label = HAZARD_LABELS.get(name)
-            hazard_parts.append(f"{name} {value:.2f} ({label})" if label else f"{name} {value:.2f}")
+            hazard_parts.append(
+                f"{name} {value:.2f} ({HAZARD_MAX:.1f} max; {label})"
+                if label else f"{name} {value:.2f} ({HAZARD_MAX:.1f} max)"
+            )
 
     sev_desc = describe_severity(severity)
     sev_extras: list[str] = []
@@ -182,14 +187,13 @@ def format_why(
         )[:2]
         if top:
             top_str = ", ".join(
-                f"{k} {v:.2f} — {HAZARD_LABELS[k]}" if k in HAZARD_LABELS else f"{k} {v:.2f}"
+                f"{k} {v:.2f} ({HAZARD_MAX:.1f} max) — {HAZARD_LABELS[k]}"
+                if k in HAZARD_LABELS else f"{k} {v:.2f} ({HAZARD_MAX:.1f} max)"
                 for k, v in top
             )
             prefix = "top signal" if len(top) == 1 else "top signals"
             sev_extras.append(f"{prefix}: {top_str}")
 
-    if sev_extras:
-        sev_part = f"severity {severity:.1f} ({sev_desc}; {'; '.join(sev_extras)})"
-    else:
-        sev_part = f"severity {severity:.1f} ({sev_desc})"
+    sev_details = [f"{SEVERITY_MAX:.1f} max", sev_desc, *sev_extras]
+    sev_part = f"severity {severity:.1f} ({'; '.join(sev_details)})"
     return " · ".join([*hazard_parts, sev_part])

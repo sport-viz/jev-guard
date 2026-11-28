@@ -70,7 +70,7 @@ def test_borderline_verdict_asks(env):
     assert out["permissionDecision"] == "ask"
     reason = out["permissionDecisionReason"]
     assert reason.startswith("Jev guard — What it does: git push\nWhy flagged: ")
-    assert "external_effect 0.70 (external/remote effect)" in reason
+    assert "external_effect 0.70 (1.0 max; external/remote effect)" in reason
     assert "pushes to remote" in reason
 
 
@@ -216,8 +216,8 @@ def test_ask_includes_step_summary_risky_highlights_and_updated_description(env)
     what_line, why_line = reason.splitlines()
     assert what_line.startswith("Jev guard — What it does: kill 1865704 → cd /z/nfldb2 → node --test slates.test.js overview-model.test.js | grep → git stash -q")
     assert why_line.startswith("Why flagged: kill 1865704 (stops process), git stash -q (stashes uncommitted changes), git stash pop -q (restores stashed changes)")
-    assert "system_change 0.73 (system change outside project)" in why_line
-    assert "severity 1.6 (hard to undo)" in why_line
+    assert "system_change 0.73 (1.0 max; system change outside project)" in why_line
+    assert "severity 1.6 (3.0 max; hard to undo)" in why_line
     updated_desc = out["updatedInput"]["description"]
     assert updated_desc.startswith("kill 1865704 → cd /z/nfldb2")
     assert out["updatedInput"]["command"] == cmd
@@ -231,7 +231,7 @@ def test_severity_only_ask_surfaces_top_underlying_hazard(env):
     assert "What it does: set TOK from grep ^REFRESH_TOKEN= /z/nfldb2/.env → node cdp.mjs" in reason
     assert "Why flagged:" in reason
     assert "reads sensitive file /z/nfldb2/.env" in reason
-    assert "top signal: secrets 0.58 — accesses secrets/credentials" in reason
+    assert "top signal: secrets 0.58 (1.0 max) — accesses secrets/credentials" in reason
 
 
 def test_hook_routes_with_the_users_policy_file(env):

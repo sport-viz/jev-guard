@@ -58,14 +58,16 @@ def test_format_signals():
 
 def test_format_why_includes_hazard_labels_and_severity_only_top_signal():
     text = policy.format_why([("external_effect", 0.72), ("severity", 1.1)], 1.1)
-    assert text == "external_effect 0.72 (external/remote effect) · severity 1.1 (easily reversible)"
+    assert text == "external_effect 0.72 (1.0 max; external/remote effect) · severity 1.1 (3.0 max; easily reversible)"
 
     sev_only = policy.format_why(
         [("severity", 1.9)],
         1.9,
         nouls={"secrets": 0.58, "data_loss": 0.04},
     )
-    assert sev_only == "severity 1.9 (hard to undo; top signal: secrets 0.58 — accesses secrets/credentials)"
+    assert sev_only == (
+        "severity 1.9 (3.0 max; hard to undo; top signal: secrets 0.58 (1.0 max) — accesses secrets/credentials)"
+    )
 
 
 def test_user_policy_moves_only_ask_thresholds(tmp_path):

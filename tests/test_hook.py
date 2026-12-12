@@ -279,3 +279,40 @@ def test_guard_error_ask_still_shows_full_call(env):
     assert out["permissionDecision"] == "ask"
     assert "Full call:\ngit push origin main\n" in out["permissionDecisionReason"]
     assert "Jev guard error (RuntimeError: bug)" in out["permissionDecisionReason"]
+
+
+def test_ask_shows_live_summary_from_the_hosts_model(env, monkeypatch):
+    from jev_guard import summary
+    seen = []
+
+    def fake_llm(tool_name, tool_input, host):
+        seen.append(host)
+        return "Force-pushes main to origin, overwriting remote history"
+    monkeypatch.setattr(summary, "call_llm", fake_llm)
+    out = run(env, "Bash", fake_assess({"external_effect": 0.72}, 1.1),
+              command="git push --force origin main")
+    lines = out["permissionDecisionReason"].splitlines()
+    assert lines[1] == "In short (Haiku): Force-pushes main to origin, overwriting remote history"
+    assert lines[2] == "Full call:"
+    assert out["updatedInput"]["description"] == "Force-pushes main to origin, overwriting remote history"
+    assert seen == ["claude"]
+
+    pi_payload = {"host": "pi", "cwd": env.project, "tool_name": "bash",
+                  "tool_input": {"command": "git push --force origin main"}}
+    buf = io.StringIO()
+    hook.main(io.StringIO(json.dumps(pi_payload)), buf, fake_assess({"external_effect": 0.72}, 1.1),
+              argv=["--host", "pi"])
+    assert "In short (GLM-5.3-Flash):" in json.loads(buf.getvalue())["reason"]
+    assert seen[-1] == "pi"
+
+
+def test_summarizer_child_tool_calls_are_denied(env, monkeypatch):
+    from jev_guard import summary
+    monkeypatch.setenv(summary.SUMMARIZER_ENV, "1")
+    assess = fake_assess()
+    out = run(env, "Bash", assess, command="ls")
+    assert out["permissionDecision"] == "deny" and assess.calls == []
+    buf = io.StringIO()
+    hook.main(io.StringIO(json.dumps({"toolCall": {"name": "run_command", "args": {"CommandLine": "ls"}}})),
+              buf, assess, argv=["--host", "agy"])
+    assert json.loads(buf.getvalue())["decision"] == "deny"

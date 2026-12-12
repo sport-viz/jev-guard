@@ -114,15 +114,19 @@ def _format_ask_reason(
     why_parts: list[str],
     cwd: str = "",
     home: str = "",
+    llm_summary: str = "",
+    host: str = "claude",
 ) -> str:
-    """The prompt the user approves against: full verbatim call, plain-English steps, then why."""
+    """The prompt the user approves against: live summary, full verbatim call, plain-English steps, then why."""
     why = " · ".join(p for p in why_parts if p) or "flagged for confirmation"
     try:
         steps = summary.explain(tool_name, tool_input, cwd, home)
     except Exception:  # a summary bug must never hide the call itself
         steps = ["Could not be summarized automatically; read the full call above"]
     what = "\n".join(f"  {i}. {s}" for i, s in enumerate(steps, 1)) if len(steps) > 1 else f"  {steps[0]}"
+    in_short = f"In short ({summary.summary_model_label(host)}): {llm_summary}\n" if llm_summary else ""
     return (f"Jev guard — confirm this {tool_name} call\n"
+            f"{in_short}"
             f"Full call:\n{summary.full_call(tool_name, tool_input)}\n"
             f"What it will do:\n{what}\n"
             f"Why flagged: {why}")
@@ -133,7 +137,7 @@ def _dedupe_rule_reasons(rule_reasons: list[str], risky: list[str]) -> list[str]
     return [r for r in rule_reasons if r.lower() not in risky_lower]
 
 
-def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
+def evaluate(hook_input: dict, assess=jev.assess, host: str = "claude") -> Decision:
     tool_name = hook_input.get("tool_name", "")
     tool_input = hook_input.get("tool_input") or {}
     project = config.project_dir(hook_input.get("cwd", ""))
@@ -170,7 +174,7 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
     except jev.JevUnavailable as exc:
         log["error"] = str(exc)
         tool_summary = summary.summarize(tool_name, tool_input, cwd, project, home,
-                                         artifact_dir=artifact_dir, allow_llm=True)
+                                         artifact_dir=artifact_dir, allow_llm=True, host=host)
         log["summary"] = tool_summary.reason_detail
         if tool_summary.risky:
             log["risky"] = tool_summary.risky
@@ -182,7 +186,8 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
         extra_rules = _dedupe_rule_reasons(rule.reasons, tool_summary.risky)
         if extra_rules:
             why_parts.append("; ".join(extra_rules))
-        reason = _format_ask_reason(tool_name, tool_input, why_parts, cwd, home)
+        reason = _format_ask_reason(tool_name, tool_input, why_parts, cwd, home,
+                                    tool_summary.llm_summary, host)
         updated_input = _build_updated_input(tool_name, tool_input, tool_summary)
         return Decision("ask", reason, "jev_unavailable", log, updated_input)
 
@@ -201,7 +206,8 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
         return Decision("pass", "", "jev", log)
 
     tool_summary = summary.summarize(tool_name, tool_input, cwd, project, home,
-                                     artifact_dir=artifact_dir, allow_llm=(action == "ask"))
+                                     artifact_dir=artifact_dir, allow_llm=(action == "ask"),
+                                     host=host)
     log["summary"] = tool_summary.reason_detail
     if tool_summary.risky:
         log["risky"] = tool_summary.risky
@@ -224,7 +230,8 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
             why_parts.append("; ".join(extra_rules))
         if verdict.action != "pass":
             why_parts.append(policy.format_why(verdict.fired, assessment.severity, assessment.nouls))
-        reason = _format_ask_reason(tool_name, tool_input, why_parts, cwd, home)
+        reason = _format_ask_reason(tool_name, tool_input, why_parts, cwd, home,
+                                    tool_summary.llm_summary, host)
         updated_input = _build_updated_input(tool_name, tool_input, tool_summary)
     return Decision(action, reason, "jev" if action == verdict.action else "rule", log, updated_input)
 
@@ -249,6 +256,11 @@ def output(decision: Decision, host: str = "claude") -> str:
 def main(stdin=sys.stdin, stdout=sys.stdout, assess=jev.assess, argv: list[str] | None = None) -> int:
     started = time.monotonic()
     host = _cli_host(argv)
+    if os.environ.get(summary.SUMMARIZER_ENV) == "1":
+        # The live summarizer must only write text; refuse any tool call it attempts.
+        stdout.write(output(Decision("deny", "Jev guard: the summarizer may not run tools.",
+                                     "summarizer"), host) + "\n")
+        return 0
     mode = config.mode()
     if mode == "off":
         if host in ("agy", "pi"):
@@ -258,7 +270,7 @@ def main(stdin=sys.stdin, stdout=sys.stdout, assess=jev.assess, argv: list[str] 
     try:
         parsed = json.load(stdin)
         host, hook_input = normalize_hook_input(parsed, default_host=host)
-        decision = evaluate(hook_input, assess)
+        decision = evaluate(hook_input, assess, host)
     except Exception as exc:  # fail to ask: never let a guard bug silently allow or crash
         why = f"Jev guard error ({type(exc).__name__}: {exc}); confirm manually."
         tool_name = hook_input.get("tool_name", "")

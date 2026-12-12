@@ -49,7 +49,8 @@ def load_cases(path: Path = CASES) -> list[dict]:
 @contextlib.contextmanager
 def synthetic_env(case: dict, tmp: str):
     """Point the guard at the synthetic home/project and serve facts from the case."""
-    saved_env = {k: os.environ.get(k) for k in ("HOME", "CLAUDE_PROJECT_DIR", "JEV_GUARD_HOME")}
+    saved_env = {k: os.environ.get(k) for k in ("HOME", "CLAUDE_PROJECT_DIR", "JEV_GUARD_HOME",
+                                            "JEV_GUARD_LLM_SUMMARY")}
     saved = (context.describe_target, context.project_git_facts)
     targets = case.get("targets", {})
 
@@ -64,7 +65,8 @@ def synthetic_env(case: dict, tmp: str):
     def project_git_facts(project):
         return {"is_git_repo": True, "has_uncommitted_changes": False, **case.get("git", {})}
 
-    os.environ.update(HOME=HOME, CLAUDE_PROJECT_DIR=PROJECT, JEV_GUARD_HOME=f"{tmp}/guard")
+    os.environ.update(HOME=HOME, CLAUDE_PROJECT_DIR=PROJECT, JEV_GUARD_HOME=f"{tmp}/guard",
+                      JEV_GUARD_LLM_SUMMARY="off")  # no live summarizer CLIs in evals
     context.describe_target, context.project_git_facts = describe_target, project_git_facts
     try:
         yield

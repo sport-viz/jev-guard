@@ -15,7 +15,8 @@ MODEL = "jev-1.13.0"
 JEV_TIMEOUT_S = 4.0
 JEV_MAX_RETRIES = 1
 JEV_BACKOFF_MAX_S = 0.3
-LLM_SUMMARY_TIMEOUT_S = 2.5
+# Live ask summaries spawn the host's CLI (startup included); hooks time out at 20s.
+LLM_SUMMARY_TIMEOUT_S = {"claude": 8.0, "agy": 10.0, "pi": 8.0}
 
 # Truncation budgets for what we send to Jev (large state lowers accuracy).
 USER_REQUEST_MAX_CHARS = 2000

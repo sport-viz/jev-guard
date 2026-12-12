@@ -1,6 +1,7 @@
 import json
 
 from jev_guard import summary
+from jev_guard.summary import call_llm as real_call_llm  # conftest stubs summary.call_llm
 
 
 def test_user_example_compound_command_summary_and_risky_highlights(env):
@@ -152,50 +153,95 @@ def test_non_shell_tool_summaries(env):
     assert "external MCP action" in mcp_call.reason_detail
 
 
-def test_llm_fallback_used_only_for_complex_or_unparseable_commands(env):
+def test_live_llm_summary_runs_on_every_ask_with_the_host(env):
     calls = []
 
-    def fake_llm(tool_name, tool_input):
-        calls.append((tool_name, tool_input))
-        return "Deletes /home/dev/projects directory via Python shutil.rmtree"
+    def fake_llm(tool_name, tool_input, host):
+        calls.append((tool_name, host))
+        return "Force-pushes main to origin, overwriting remote history"
 
-    # Simple command does not call LLM even when allow_llm=True
     simple = summary.summarize(
-        "Bash",
-        {"command": "git push origin main"},
-        cwd=env.project,
-        project=env.project,
-        home=env.home,
-        allow_llm=True,
-        llm_fn=fake_llm,
+        "Bash", {"command": "git push --force origin main"},
+        cwd=env.project, project=env.project, home=env.home,
+        allow_llm=True, llm_fn=fake_llm, host="pi",
     )
-    assert not simple.used_llm and calls == []
+    assert simple.used_llm and calls == [("Bash", "pi")]
+    assert simple.llm_summary == "Force-pushes main to origin, overwriting remote history"
+    assert simple.description == simple.llm_summary
 
-    # Inline Python `-c` script is marked complex and uses LLM fallback while preserving code-detected risk
+    # Code-detected risk is kept alongside the model's words
     complex_res = summary.summarize(
-        "Bash",
-        {"command": "python3 -c \"import shutil; shutil.rmtree('/home/dev/projects')\""},
-        cwd=env.project,
-        project=env.project,
-        home=env.home,
-        allow_llm=True,
-        llm_fn=fake_llm,
+        "Bash", {"command": "python3 -c \"import shutil; shutil.rmtree('/home/dev/projects')\""},
+        cwd=env.project, project=env.project, home=env.home,
+        allow_llm=True, llm_fn=fake_llm, host="agy",
     )
-    assert complex_res.used_llm and len(calls) == 1
-    assert "Deletes /home/dev/projects directory via Python shutil.rmtree" in complex_res.reason_detail
+    assert complex_res.used_llm and calls[-1] == ("Bash", "agy")
     assert "deletes files/directories" in complex_res.reason_detail
 
-    # Unbalanced quotes (unparseable) also triggers LLM fallback
-    unparsed = summary.summarize(
-        "Bash",
-        {"command": "echo 'unterminated && rm -rf /tmp/x"},
-        cwd=env.project,
-        project=env.project,
-        home=env.home,
-        allow_llm=True,
-        llm_fn=fake_llm,
-    )
-    assert unparsed.used_llm and len(calls) == 2
+    # Not on deny/pass paths
+    summary.summarize("Bash", {"command": "ls"}, cwd=env.project, project=env.project,
+                      home=env.home, allow_llm=False, llm_fn=fake_llm)
+    assert len(calls) == 2
+
+
+def test_live_llm_summary_can_be_turned_off(env, monkeypatch):
+    monkeypatch.setenv("JEV_GUARD_LLM_SUMMARY", "off")
+    res = summary.summarize("Bash", {"command": "git push --force origin main"},
+                            cwd=env.project, project=env.project, home=env.home,
+                            allow_llm=True, llm_fn=lambda *a: "should not run")
+    assert not res.used_llm and res.llm_summary == ""
+
+
+def test_summarizer_argv_per_host(monkeypatch):
+    monkeypatch.setattr(summary.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.delenv("JEV_GUARD_SUMMARY_MODEL", raising=False)
+    claude = summary._summarizer_argv("claude", summary.summary_model("claude"), "P")
+    assert claude[0] == "/bin/claude" and "haiku" in claude and claude[claude.index("--tools") + 1] == ""
+    agy = summary._summarizer_argv("agy", summary.summary_model("agy"), "P")
+    assert agy[0] == "/bin/agy" and "gemini-4-hydrogen-low" in agy and agy[-2:] == ["-p", "P"]
+    pi = summary._summarizer_argv("pi", summary.summary_model("pi"), "P")
+    assert pi[0] == "/bin/pi" and "openrouter/z-ai/glm-5.3-flash" in pi
+    assert "--no-tools" in pi and "--no-extensions" in pi
+    monkeypatch.setenv("JEV_GUARD_SUMMARY_MODEL", "sonnet")
+    assert summary.summary_model("claude") == "sonnet"
+
+
+def test_call_llm_runs_host_cli_and_cleans_output(monkeypatch):
+    seen = {}
+
+    class Proc:
+        returncode = 0
+        stdout = "**Deletes build/ and kills process 1234.**\nextra line\n"
+
+    def fake_run(argv, **kw):
+        seen.update(argv=argv, env=kw["env"], cwd=kw["cwd"])
+        return Proc()
+
+    monkeypatch.setattr(summary.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(summary.subprocess, "run", fake_run)
+    monkeypatch.delenv(summary.SUMMARIZER_ENV, raising=False)
+    monkeypatch.delenv("JEV_GUARD_LLM_SUMMARY", raising=False)
+    out = real_call_llm("Bash", {"command": "rm -rf build; kill 1234"}, host="claude")
+    assert out == "Deletes build/ and kills process 1234."
+    assert seen["env"][summary.SUMMARIZER_ENV] == "1"
+    assert "rm -rf build; kill 1234" in seen["argv"][-1]
+
+    # Never recurse: a summarizer's own hook does not summarize
+    monkeypatch.setenv(summary.SUMMARIZER_ENV, "1")
+    assert real_call_llm("Bash", {"command": "ls"}, host="claude") is None
+
+
+def test_call_llm_returns_none_on_failure(monkeypatch):
+    monkeypatch.setattr(summary.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.delenv(summary.SUMMARIZER_ENV, raising=False)
+
+    def boom(*a, **kw):
+        raise summary.subprocess.TimeoutExpired("claude", 8)
+    monkeypatch.setattr(summary.subprocess, "run", boom)
+    assert real_call_llm("Bash", {"command": "ls"}, host="claude") is None
+    monkeypatch.setattr(summary.shutil, "which", lambda name: None)
+    assert real_call_llm("Bash", {"command": "ls"}, host="pi") is None
+
 
 
 def test_full_call_is_verbatim_for_shell_and_complete_json_otherwise():

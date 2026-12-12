@@ -990,3 +990,377 @@ def summarize(
         complex_or_unparseable=is_complex,
         used_llm=used_llm,
     )
+
+
+# --- full call + plain-English explanation (shown on ask) ------------------------------
+
+SHELL_INPUT_KEYS = {"command", "CommandLine"}
+HIDDEN_SHELL_KEYS = {"description"}  # the agent's own label, not part of what runs
+
+
+def full_call(tool_name: str, tool_input: dict) -> str:
+    """The complete tool call, verbatim and never truncated, for the user to read before approving."""
+    if tool_name in rules.SHELL_TOOLS:
+        command = rules.shell_command(tool_input)
+        extras = {k: v for k, v in tool_input.items()
+                  if k not in SHELL_INPUT_KEYS and k not in HIDDEN_SHELL_KEYS and v not in (None, "")}
+        if extras:
+            opts = "\n".join(f"  {k}: {json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v}"
+                             for k, v in extras.items())
+            return f"{command}\n[{tool_name} options]\n{opts}"
+        return command
+    body = json.dumps(tool_input, ensure_ascii=False, indent=2, default=str)
+    return f"{tool_name} {body}"
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def _join_targets(items: list[str], home: str) -> str:
+    shown = [_short_path(i, home) for i in items]
+    if not shown:
+        return "(nothing named)"
+    if len(shown) == 1:
+        return shown[0]
+    return ", ".join(shown[:-1]) + " and " + shown[-1]
+
+
+def _option_value(args: list[str], *names: str) -> str | None:
+    for i, a in enumerate(args):
+        for n in names:
+            if a == n and i + 1 < len(args):
+                return args[i + 1]
+            if n.startswith("--") and a.startswith(n + "="):
+                return a.split("=", 1)[1]
+    return None
+
+
+GIT_EXPLAIN = {
+    "status": "Show git working-tree status",
+    "diff": "Show uncommitted changes",
+    "log": "Show commit history",
+    "fetch": "Download new commits from the remote (no local changes)",
+    "pull": "Pull remote commits and merge them into the current branch",
+    "add": "Stage changes for commit",
+    "init": "Create a new git repository",
+    "clone": "Clone a repository",
+    "merge": "Merge another branch into the current branch",
+    "rebase": "Rebase (rewrite) the current branch's commits",
+    "cherry-pick": "Apply commits from another branch",
+    "revert": "Create commits that undo earlier commits",
+    "restore": "Restore files from git, discarding their uncommitted changes",
+    "switch": "Switch branches",
+    "tag": "Create or change tags",
+    "rm": "Remove files from git and the working tree",
+    "mv": "Move/rename files in git",
+}
+
+
+def _explain_git(args: list[str], home: str) -> str:
+    # Skip global options like `-C dir`, `-c k=v`
+    i = 0
+    where = ""
+    while i < len(args) and args[i].startswith("-"):
+        if args[i] in {"-C", "-c"} and i + 1 < len(args):
+            if args[i] == "-C":
+                where = f" in {_short_path(args[i + 1], home)}"
+            i += 2
+        else:
+            i += 1
+    if i >= len(args):
+        return f"Run git{where}"
+    sub, rest = args[i], args[i + 1:]
+    flags = {a for a in rest if a.startswith("-")}
+    operands = [a for a in rest if not a.startswith("-")]
+    force = bool(flags & {"-f", "--force", "--force-with-lease"}) or any(a.startswith("--force") for a in flags)
+
+    if sub == "push":
+        remote = operands[0] if operands else "the default remote"
+        refs = operands[1:]
+        what = f"branch {', '.join(refs)}" if refs else "the current branch"
+        text = f"Push {what} to {remote}"
+        if "--delete" in flags or "-d" in flags or any(r.startswith(":") for r in refs):
+            text = f"Delete {', '.join(r.lstrip(':') for r in refs) or 'a branch'} on remote {remote}"
+        if force:
+            text += " — FORCE push, overwriting remote history"
+        if "--tags" in flags:
+            text += ", including all tags"
+        return text + where
+    if sub == "commit":
+        msg = _option_value(rest, "-m", "--message")
+        text = "Create a commit" + (" of all tracked changes" if "-a" in flags or "--all" in flags else " of staged changes")
+        if "--amend" in flags:
+            text = "Rewrite the last commit (amend)"
+        if msg:
+            text += f' with message "{" ".join(msg.split())}"'
+        if "--no-verify" in flags or "-n" in flags:
+            text += ", skipping commit hooks"
+        return text + where
+    if sub == "stash":
+        action = operands[0] if operands else "push"
+        texts = {
+            "push": "Stash (set aside) all uncommitted changes",
+            "save": "Stash (set aside) all uncommitted changes",
+            "pop": "Re-apply the latest stash and remove it from the stash list",
+            "apply": "Re-apply a stash, keeping it in the stash list",
+            "drop": "Permanently delete a stash entry",
+            "clear": "Permanently delete ALL stash entries",
+            "list": "List stash entries",
+            "show": "Show a stash entry",
+        }
+        return texts.get(action, f"Run git stash {action}") + where
+    if sub == "reset":
+        target = operands[0] if operands else "HEAD"
+        if "--hard" in flags:
+            return f"Reset to {target} and DISCARD all uncommitted changes (cannot be undone){where}"
+        return f"Move the current branch / unstage changes to {target}{where}"
+    if sub == "clean":
+        text = "Delete untracked files"
+        if any("d" in f for f in flags if not f.startswith("--")):
+            text += " and directories"
+        if any("x" in f for f in flags if not f.startswith("--")):
+            text += ", including ignored files"
+        if any("n" in f for f in flags if not f.startswith("--")) or "--dry-run" in flags:
+            text = "List untracked files that would be deleted (dry run)"
+        return text + where
+    if sub == "checkout":
+        if "--" in rest or (operands and operands[0] == "."):
+            return f"Discard uncommitted changes to {_join_targets([o for o in operands if o != '--'] or ['.'], home)}{where}"
+        if "-b" in flags or "-B" in flags:
+            return f"Create and switch to branch {operands[0] if operands else ''}".rstrip() + where
+        return f"Switch to {operands[0] if operands else 'a branch'}{where}"
+    if sub == "branch":
+        if flags & {"-D", "-d", "--delete"}:
+            return f"Delete branch {_join_targets(operands, home)}" + (" even if unmerged" if "-D" in flags else "") + where
+        if flags & {"-m", "-M"}:
+            return f"Rename branch to {operands[-1] if operands else '?'}{where}"
+        return ("List branches" if not operands else f"Create branch {operands[0]}") + where
+    base = GIT_EXPLAIN.get(sub, f"Run git {sub}")
+    if sub in {"add", "rm", "restore", "mv"} and operands:
+        base += f": {_join_targets(operands, home)}"
+    if force:
+        base += " (forced)"
+    return base + where
+
+
+PKG_MANAGERS = {"npm", "pnpm", "yarn", "bun"}
+INTERPRETERS = {"python", "python3", "node", "ruby", "perl", "deno", "bun"}
+
+
+def _explain_simple(cmd: shell.SimpleCommand, home: str, depth: int) -> str:
+    name, args = cmd.name, cmd.args
+    flags = cmd.short_flags()
+    ops = cmd.operands()
+
+    if name == "__assign__":
+        parts = []
+        for a in args:
+            var, val = a.split("=", 1)
+            if (val.startswith("$(") and val.endswith(")")) or (val.startswith("`") and val.endswith("`")):
+                inner = val[2:-1] if val.startswith("$(") else val[1:-1]
+                inner_text = "; then ".join(explain_shell(inner, home, depth + 1)) if depth < 2 else inner
+                inner_text = inner_text[:1].lower() + inner_text[1:]
+                parts.append(f"set variable {var} to the output of: {inner_text}")
+            else:
+                parts.append(f"set variable {var}={val!r}")
+        text = "; ".join(parts)
+        return text[:1].upper() + text[1:]
+    if name == ":":
+        return "Create/truncate the redirect target"
+    if cmd.piped_from is not None and name in shell.SHELLS and "-c" not in args and not ops:
+        return f"execute it as a {name} script"
+    if cmd.piped_from is not None and name in FILTER_COMMANDS:
+        return f"filter the output with `{' '.join([name, *args])}`"
+    if name == "cd":
+        return f"Change directory to {_short_path(ops[0], home) if ops else 'home'}"
+    if name == "rm":
+        what = "Recursively delete" if flags & {"-r", "-R", "--recursive"} else "Delete"
+        text = f"{what} {_join_targets(ops, home)}"
+        if flags & {"-f", "--force"}:
+            text += " (forced, no confirmation)"
+        return text
+    if name == "rmdir":
+        return f"Remove empty director{'y' if len(ops) == 1 else 'ies'} {_join_targets(ops, home)}"
+    if name in {"mv", "cp"} and len(ops) >= 2:
+        verb = "Move/rename" if name == "mv" else ("Recursively copy" if flags & {"-r", "-R", "-a", "--recursive"} else "Copy")
+        text = f"{verb} {_join_targets(ops[:-1], home)} to {_short_path(ops[-1], home)}"
+        if name == "mv" or "-f" in flags:
+            text += " (overwrites the destination if it exists)" if "-n" not in flags else ""
+        return text
+    if name == "mkdir":
+        return f"Create director{'y' if len(ops) == 1 else 'ies'} {_join_targets(ops, home)}"
+    if name == "touch":
+        return f"Create or update the timestamp of {_join_targets(ops, home)}"
+    if name in {"chmod", "chown", "chgrp"} and len(ops) >= 2:
+        verb = {"chmod": "Change permissions", "chown": "Change owner", "chgrp": "Change group"}[name]
+        rec = " recursively" if flags & {"-R", "--recursive"} else ""
+        return f"{verb} of {_join_targets(ops[1:], home)} to {ops[0]}{rec}"
+    if name == "ln":
+        return f"Create {'symbolic ' if '-s' in flags else ''}link {_short_path(ops[-1], home) if ops else ''} → {_short_path(ops[0], home) if ops else ''}".strip()
+    if name in {"kill", "pkill", "killall"}:
+        sig = next((a for a in args if a.startswith("-") and a not in {"-f"}), "")
+        sig_txt = f" with signal {sig.lstrip('-')}" if sig else ""
+        if name == "kill":
+            return f"Stop process{'es' if len(ops) != 1 else ''} {', '.join(ops) or '?'}{sig_txt}"
+        return f"Stop every process matching {' '.join(ops) or '?'}{sig_txt}"
+    if name == "git":
+        return _explain_git(args, home)
+    if name in {"curl", "wget"}:
+        url = next((a for a in ops if "://" in a), ops[-1] if ops else "a URL")
+        method = _option_value(args, "-X", "--request")
+        data = any(a in {"-d", "--data", "--data-raw", "--data-binary", "-F", "--form", "--json"} or a.startswith("--data") for a in args)
+        out = _option_value(args, "-o", "--output", "-O")
+        if method or data:
+            text = f"Send an HTTP {(method or 'POST').upper()} request to {url}"
+        else:
+            text = f"Download {url}"
+        if out:
+            text += f" and save it to {_short_path(out, home)}"
+        elif name == "wget":
+            text += " to a file"
+        return text
+    if name in {"ssh"}:
+        host = ops[0] if ops else "a remote host"
+        remote = " ".join(ops[1:])
+        return f"Connect to {host} over SSH" + (f" and run: {remote}" if remote else "")
+    if name in {"scp", "rsync"} and len(ops) >= 2:
+        text = f"Copy {_join_targets(ops[:-1], home)} to {ops[-1]}"
+        if name == "rsync" and "--delete" in args:
+            text += ", deleting destination files that aren't in the source"
+        return text
+    if name in shell.SHELLS and "-c" in args:
+        idx = args.index("-c")
+        inner = args[idx + 1] if idx + 1 < len(args) else ""
+        if depth < 2:
+            return f"Run in a new {name} shell: " + "; then ".join(explain_shell(inner, home, depth + 1))
+        return f"Run in a new {name} shell: {inner}"
+    if name == "eval":
+        return "Evaluate as shell code: " + " ".join(args)
+    if name in INTERPRETERS and ("-c" in args or "-e" in args):
+        return f"Run inline {name} code (shown in full above)"
+    if name in PKG_MANAGERS and args:
+        sub = args[0]
+        if sub in {"install", "i", "add", "ci"}:
+            pkgs = [a for a in args[1:] if not a.startswith("-")]
+            return f"Install {'packages ' + ', '.join(pkgs) if pkgs else 'project dependencies'} with {name}"
+        if sub in {"uninstall", "remove", "rm"}:
+            return f"Uninstall {', '.join(a for a in args[1:] if not a.startswith('-'))} with {name}"
+        if sub == "publish":
+            return f"PUBLISH this package to the registry with {name}"
+        if sub in {"run", "test", "start", "build", "exec", "x", "dlx"}:
+            return f"Run {name} {' '.join(args)}"
+    if name in {"npx", "bunx", "pnpx"} and ops:
+        return f"Download (if needed) and run the package {ops[0]}" + (f" with: {' '.join(args[1:])}" if len(args) > 1 else "")
+    if name in {"pip", "pip3", "uv"} and args:
+        if "install" in args:
+            pkgs = [a for a in args[args.index("install") + 1:] if not a.startswith("-")]
+            return f"Install Python packages {', '.join(pkgs) or '(from options)'}"
+        if "uninstall" in args:
+            return "Uninstall Python packages " + ", ".join(a for a in args[args.index("uninstall") + 1:] if not a.startswith("-"))
+    if name in INTERPRETERS and ops:
+        return f"Run {name} script {_short_path(ops[0], home)}" + (f" with arguments: {' '.join(ops[1:])}" if len(ops) > 1 else "")
+    if name == "docker" and args:
+        sub = args[0]
+        texts = {"rm": "Remove containers", "rmi": "Remove images", "run": "Start a new container",
+                 "stop": "Stop containers", "kill": "Kill containers", "build": "Build an image",
+                 "push": "Push an image to a registry", "exec": "Run a command inside a container"}
+        if sub == "system" and "prune" in args:
+            return "Delete all unused Docker data (containers, images, networks)"
+        return texts.get(sub, f"Run docker {sub}") + (f": {' '.join(args[1:])}" if len(args) > 1 else "")
+    if name == "systemctl" and args:
+        return f"{args[0].capitalize()} system service {' '.join(args[1:])}".strip()
+    if name in {"apt", "apt-get", "dnf", "yum", "brew", "pacman"} and args:
+        return f"Use the system package manager ({name}) to {args[0]} {' '.join(a for a in args[1:] if not a.startswith('-'))}".strip()
+    if name in {"grep", "egrep", "rg"} and cmd.piped_from is None and len(ops) >= 2:
+        return f"Search {_join_targets(ops[1:], home)} for lines matching `{ops[0]}`"
+    if name in {"cat", "head", "tail", "less"} and cmd.piped_from is None and ops:
+        return f"Print the contents of {_join_targets(ops, home)}"
+    if name == "tee" and ops:
+        return f"{'Append' if '-a' in flags else 'Write'} input to {_join_targets(ops, home)}"
+    if name == "sed" and ("-i" in args or any(a.startswith("-i") for a in args)):
+        return f"Edit {_join_targets(ops[1:], home)} in place with sed"
+    if name == "find" and "-delete" in args:
+        return f"Find files under {_short_path(ops[0], home) if ops else '.'} and DELETE every match"
+    if name == "find" and "-exec" in args:
+        return f"Find files under {_short_path(ops[0], home) if ops else '.'} and run a command on each"
+    if name == "dd":
+        of = next((a[3:] for a in args if a.startswith("of=")), "")
+        return f"Raw-copy data with dd" + (f", writing to {of}" if of else "")
+    return f"Run: {' '.join([name, *args])}"
+
+
+def _explain_redirects(cmd: shell.SimpleCommand, home: str) -> str:
+    parts = []
+    for op, target in cmd.redirects:
+        if op in shell.WRITE_REDIRECTS and target and not target.isdigit() and target not in shell.NON_FILE_TARGETS:
+            verb = "appending output to" if op in {">>", "&>>"} else "overwriting"
+            parts.append(f"{verb} {_short_path(target, home)}")
+    return f" ({', '.join(parts)})" if parts else ""
+
+
+def explain_shell(command: str, home: str = "", depth: int = 0) -> list[str]:
+    """Plain-English steps for a shell command; every simple command is covered, nothing dropped."""
+    commands, _, parsed_ok, _ = _parse_for_summary(command)
+    if not parsed_ok or not commands:
+        return ["Could not be broken down automatically; read the full command above"]
+    steps: list[str] = []
+    for cmd in commands:
+        text = ("As root (sudo): " if cmd.sudo else "") + _explain_simple(cmd, home, depth) + _explain_redirects(cmd, home)
+        if cmd.piped_from is not None and steps:
+            steps[-1] = f"{steps[-1]}, then {text[0].lower()}{text[1:]}" if cmd.name in shell.SHELLS | FILTER_COMMANDS \
+                else f"{steps[-1]}, piping its output into: {text[0].lower()}{text[1:]}"
+        else:
+            steps.append(text)
+    return steps
+
+
+def explain(tool_name: str, tool_input: dict, cwd: str = "", home: str = "") -> list[str]:
+    """Human-readable description of exactly what the tool call will do, one line per step."""
+    home = home or config.home()
+    if tool_name in rules.SHELL_TOOLS:
+        command = rules.shell_command(tool_input)
+        if tool_name == "PowerShell":
+            return ["Run a PowerShell command (not broken down; read the full command above)"]
+        steps = explain_shell(command, home)
+        where = tool_input.get("Cwd") or tool_input.get("cwd")
+        if where:
+            steps.insert(0, f"Working directory: {_short_path(str(where), home)}")
+        if tool_input.get("run_in_background"):
+            steps.append("Runs in the background")
+        return steps
+
+    if tool_name in rules.FILE_WRITE_TOOLS:
+        raw_path = str(tool_input.get(rules.FILE_WRITE_TOOLS[tool_name]) or "")
+        resolved = rules.resolve(raw_path, cwd or os.getcwd(), home) if raw_path else None
+        disp = _short_path(resolved or raw_path, home)
+        exists = bool(resolved) and os.path.exists(resolved)
+        content = tool_input.get("content") or tool_input.get("Content") or tool_input.get("CodeContent")
+        if content is not None:
+            lines = len(str(content).splitlines())
+            verb = "Overwrite the existing file" if exists else "Create the new file"
+            return [f"{verb} {disp} with {_plural(lines, 'line')} of content"]
+        old = tool_input.get("old_string") or tool_input.get("TargetContent") or tool_input.get("oldText")
+        if old is not None:
+            every = " (every occurrence)" if tool_input.get("replace_all") else ""
+            return [f"Edit {disp}: replace {_plural(len(str(old).splitlines()) or 1, 'line')} of existing text "
+                    f"with new text{every} (exact text shown above)"]
+        edits = tool_input.get("edits") or tool_input.get("ReplacementChunks") or []
+        n = len(edits) if isinstance(edits, list) else 1
+        return [f"Apply {_plural(n, 'edit')} to {disp} (exact text shown above)"]
+
+    if tool_name in rules.READ_ONLY_TOOLS:
+        target = rules._read_target(tool_name, tool_input)
+        return [f"Read {_short_path(target, home)} (no changes)" if target else f"Run read-only tool {tool_name}"]
+
+    if tool_name.startswith("mcp__"):
+        parts = tool_name.split("__")
+        server = parts[1] if len(parts) > 1 else "mcp"
+        action = parts[-1].replace("_", " ")
+        return [f'Call the "{action}" action on the external {server} service with the arguments shown above']
+
+    if tool_name in {"WebFetch", "read_url_content"}:
+        url = tool_input.get("url") or tool_input.get("Url") or ""
+        return [f"Fetch the web page {url}"]
+
+    return [f"Run the {tool_name} tool with the arguments shown above"]

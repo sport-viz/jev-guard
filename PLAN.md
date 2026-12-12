@@ -213,8 +213,14 @@ POLICIES = {
 - The **deny reason shown to Claude** names the hazards and probabilities, suggests a safer
   route, and says that if the user really wants this, they should confirm or run it
   themselves.
-- The **ask reason shown to the user** is one line, e.g.
-  `Jev guard: data_loss 0.91 · severity 2.4 (hard to undo)`.
+- The **ask reason shown to the user** always has three parts, on every host:
+  1. **Full call**: the exact command (or, for other tools, the complete JSON input),
+     verbatim and never truncated, so the user approves what will actually run.
+  2. **What it will do**: one plain-English line per step, built in code by
+     `summary.explain()` (e.g. "Push branch main to origin — FORCE push, overwriting remote
+     history"). Steps are never dropped; text it can't break down points back to the full call.
+  3. **Why flagged**: risky highlights, rule reasons and the Jev signals, e.g.
+     `data_loss 0.91 · severity 2.4 (hard to undo)`.
 
 ### 6. Failure handling ("fail to ask")
 

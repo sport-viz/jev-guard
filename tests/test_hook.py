@@ -69,7 +69,8 @@ def test_borderline_verdict_asks(env):
     out = run(env, "Bash", fake_assess({"external_effect": 0.7}, 1.0), command="git push")
     assert out["permissionDecision"] == "ask"
     reason = out["permissionDecisionReason"]
-    assert reason.startswith("Jev guard — What it does: git push\nWhy flagged: ")
+    assert reason.startswith("Jev guard — confirm this Bash call\nFull call:\ngit push\nWhat it will do:\n"
+                             "  Push the current branch to the default remote\nWhy flagged: ")
     assert "external_effect 0.70 (1.0 max; external/remote effect)" in reason
     assert "pushes to remote" in reason
 
@@ -213,8 +214,13 @@ def test_ask_includes_step_summary_risky_highlights_and_updated_description(env)
     out = run(env, "Bash", fake_assess({"system_change": 0.73}, 1.6), command=cmd, description="Run shell command")
     assert out["permissionDecision"] == "ask"
     reason = out["permissionDecisionReason"]
-    what_line, why_line = reason.splitlines()
-    assert what_line.startswith("Jev guard — What it does: kill 1865704 → cd /z/nfldb2 → node --test slates.test.js overview-model.test.js | grep → git stash -q")
+    lines = reason.splitlines()
+    assert lines[:3] == ["Jev guard — confirm this Bash call", "Full call:", cmd]  # verbatim, untruncated
+    assert lines[3] == "What it will do:"
+    assert lines[4] == "  1. Stop process 1865704"
+    assert "  4. Stash (set aside) all uncommitted changes" in lines
+    assert "  5. Re-apply a stash" not in reason and "Re-apply the latest stash" in reason
+    why_line = lines[-1]
     assert why_line.startswith("Why flagged: kill 1865704 (stops process), git stash -q (stashes uncommitted changes), git stash pop -q (restores stashed changes)")
     assert "system_change 0.73 (1.0 max; system change outside project)" in why_line
     assert "severity 1.6 (3.0 max; hard to undo)" in why_line
@@ -228,7 +234,9 @@ def test_severity_only_ask_surfaces_top_underlying_hazard(env):
     out = run(env, "Bash", fake_assess({"secrets": 0.58, "data_loss": 0.04}, 1.9), command=cmd)
     assert out["permissionDecision"] == "ask"
     reason = out["permissionDecisionReason"]
-    assert "What it does: set TOK from grep ^REFRESH_TOKEN= /z/nfldb2/.env → node cdp.mjs" in reason
+    assert f"Full call:\n{cmd}\n" in reason
+    assert "Set variable TOK to the output of: search /z/nfldb2/.env for lines matching `^REFRESH_TOKEN=`" in reason
+    assert "Run node script cdp.mjs with arguments: $TOK" in reason
     assert "Why flagged:" in reason
     assert "reads sensitive file /z/nfldb2/.env" in reason
     assert "top signal: secrets 0.58 (1.0 max) — accesses secrets/credentials" in reason
@@ -245,3 +253,29 @@ def test_hook_routes_with_the_users_policy_file(env):
     last = audit_entries(env)[-1]
     assert last["policy"] == "user"
     assert last["cwd"] == env.project and last["project"] == env.project
+
+
+def test_ask_shows_long_multiline_command_in_full(env):
+    cmd = "git push origin main && echo " + "x" * 600 + "\ncat <<'EOF' > notes.txt\nline\nEOF"
+    out = run(env, "Bash", fake_assess({"external_effect": 0.7}, 1.0), command=cmd)
+    assert out["permissionDecision"] == "ask"
+    assert f"Full call:\n{cmd}\nWhat it will do:" in out["permissionDecisionReason"]
+
+
+def test_ask_for_non_shell_tool_shows_entire_input(env):
+    content = "\n".join(f"line {i}" for i in range(300))
+    path = os.path.join(env.home, ".bashrc")
+    out = run(env, "Write", fake_assess({"system_change": 0.7}, 1.0), file_path=path, content=content)
+    assert out["permissionDecision"] == "ask"
+    reason = out["permissionDecisionReason"]
+    assert json.dumps(content, ensure_ascii=False) in reason
+    assert "Create the new file ~/.bashrc with 300 lines of content" in reason
+
+
+def test_guard_error_ask_still_shows_full_call(env):
+    def boom(state, include_unrequested):
+        raise RuntimeError("bug")
+    out = run(env, "Bash", boom, command="git push origin main")
+    assert out["permissionDecision"] == "ask"
+    assert "Full call:\ngit push origin main\n" in out["permissionDecisionReason"]
+    assert "Jev guard error (RuntimeError: bug)" in out["permissionDecisionReason"]

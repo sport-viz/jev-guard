@@ -169,11 +169,12 @@ export default function jevGuardExtension(pi: any): void {
     if (!ctx?.hasUI || typeof ctx?.ui?.confirm !== "function") {
       return { block: true, reason: `${reason} (blocked in non-interactive mode)` };
     }
-    const target = formatTarget(toolName, toolInput);
-    const confirmed = await ctx.ui.confirm(
-      "Jev Guard",
-      `${reason}\n\nAllow ${toolName}: ${target}?`,
-    );
+    // The hook's ask reason already carries the full call; only the extension's own
+    // fail-to-ask reasons (timeout, spawn error) need the target appended.
+    const question = reason.includes("\nFull call:\n")
+      ? `Allow this ${toolName} call?`
+      : `Allow ${toolName}: ${formatTarget(toolName, toolInput)}?`;
+    const confirmed = await ctx.ui.confirm("Jev Guard", `${reason}\n\n${question}`);
     if (!confirmed) {
       return { block: true, reason };
     }

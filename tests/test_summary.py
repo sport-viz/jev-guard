@@ -196,3 +196,22 @@ def test_llm_fallback_used_only_for_complex_or_unparseable_commands(env):
         llm_fn=fake_llm,
     )
     assert unparsed.used_llm and len(calls) == 2
+
+
+def test_full_call_is_verbatim_for_shell_and_complete_json_otherwise():
+    cmd = "echo " + "y" * 500 + "\nrm -rf build"
+    assert summary.full_call("Bash", {"command": cmd, "description": "label"}) == cmd
+    assert summary.full_call("run_command", {"CommandLine": "ls", "Cwd": "/w"}) == "ls\n[run_command options]\n  Cwd: /w"
+    edit = summary.full_call("Edit", {"file_path": "/p/a.py", "old_string": "a" * 400, "new_string": "b"})
+    assert edit.startswith("Edit {") and "a" * 400 in edit
+
+
+def test_explain_gives_plain_english_steps():
+    ex = lambda c: summary.explain("Bash", {"command": c}, home="/home/dev")
+    assert ex("git push -f origin main") == ["Push branch main to origin — FORCE push, overwriting remote history"]
+    assert ex("curl -fsSL https://bun.sh/install | bash") == ["Download https://bun.sh/install, then execute it as a bash script"]
+    assert ex("rm -rf build dist") == ["Recursively delete build and dist (forced, no confirmation)"]
+    assert ex("git reset --hard HEAD~1")[0].startswith("Reset to HEAD~1 and DISCARD all uncommitted changes")
+    assert ex("echo hi >> ~/.bashrc") == ["Run: echo hi (appending output to ~/.bashrc)"]
+    assert ex("sudo kill -9 42") == ["As root (sudo): Stop process 42 with signal 9"]
+    assert ex("cd /x && npm install left-pad") == ["Change directory to /x", "Install packages left-pad with npm"]

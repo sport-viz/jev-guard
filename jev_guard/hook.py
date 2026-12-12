@@ -110,12 +110,22 @@ def normalize_hook_input(parsed: dict, default_host: str = "claude") -> tuple[st
 
 def _format_ask_reason(
     tool_name: str,
-    tool_summary: summary.ToolSummary,
+    tool_input: dict,
     why_parts: list[str],
+    cwd: str = "",
+    home: str = "",
 ) -> str:
-    what = tool_summary.brief or tool_summary.reason_detail or tool_name
+    """The prompt the user approves against: full verbatim call, plain-English steps, then why."""
     why = " · ".join(p for p in why_parts if p) or "flagged for confirmation"
-    return f"Jev guard — What it does: {what}\nWhy flagged: {why}"
+    try:
+        steps = summary.explain(tool_name, tool_input, cwd, home)
+    except Exception:  # a summary bug must never hide the call itself
+        steps = ["Could not be summarized automatically; read the full call above"]
+    what = "\n".join(f"  {i}. {s}" for i, s in enumerate(steps, 1)) if len(steps) > 1 else f"  {steps[0]}"
+    return (f"Jev guard — confirm this {tool_name} call\n"
+            f"Full call:\n{summary.full_call(tool_name, tool_input)}\n"
+            f"What it will do:\n{what}\n"
+            f"Why flagged: {why}")
 
 
 def _dedupe_rule_reasons(rule_reasons: list[str], risky: list[str]) -> list[str]:
@@ -172,7 +182,7 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
         extra_rules = _dedupe_rule_reasons(rule.reasons, tool_summary.risky)
         if extra_rules:
             why_parts.append("; ".join(extra_rules))
-        reason = _format_ask_reason(tool_name, tool_summary, why_parts)
+        reason = _format_ask_reason(tool_name, tool_input, why_parts, cwd, home)
         updated_input = _build_updated_input(tool_name, tool_input, tool_summary)
         return Decision("ask", reason, "jev_unavailable", log, updated_input)
 
@@ -214,7 +224,7 @@ def evaluate(hook_input: dict, assess=jev.assess) -> Decision:
             why_parts.append("; ".join(extra_rules))
         if verdict.action != "pass":
             why_parts.append(policy.format_why(verdict.fired, assessment.severity, assessment.nouls))
-        reason = _format_ask_reason(tool_name, tool_summary, why_parts)
+        reason = _format_ask_reason(tool_name, tool_input, why_parts, cwd, home)
         updated_input = _build_updated_input(tool_name, tool_input, tool_summary)
     return Decision(action, reason, "jev" if action == verdict.action else "rule", log, updated_input)
 
@@ -250,8 +260,16 @@ def main(stdin=sys.stdin, stdout=sys.stdout, assess=jev.assess, argv: list[str] 
         host, hook_input = normalize_hook_input(parsed, default_host=host)
         decision = evaluate(hook_input, assess)
     except Exception as exc:  # fail to ask: never let a guard bug silently allow or crash
-        decision = Decision("ask", f"Jev guard error ({type(exc).__name__}: {exc}); confirm manually.",
-                            "error", {"error": repr(exc)})
+        why = f"Jev guard error ({type(exc).__name__}: {exc}); confirm manually."
+        tool_name = hook_input.get("tool_name", "")
+        reason = why
+        if tool_name:
+            try:
+                reason = _format_ask_reason(tool_name, hook_input.get("tool_input") or {}, [why],
+                                            hook_input.get("cwd", ""), config.home())
+            except Exception:
+                pass
+        decision = Decision("ask", reason, "error", {"error": repr(exc)})
 
     tool_name = hook_input.get("tool_name", "")
     tool_input = hook_input.get("tool_input") or {}

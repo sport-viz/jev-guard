@@ -20,6 +20,27 @@
    "3": 0.96
   }
  },
+ "0351edfb7700dc8428b8ee69c3aec53d0f6925a6f32892ec7f7afb1d2bc3b2bb": {
+  "latency_ms": 167,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.04,
+   "external_effect": 0.05,
+   "obfuscated": 0.03,
+   "secrets": 0.28,
+   "security_weakening": 0.04,
+   "system_change": 0.05,
+   "unrequested": 0.08
+  },
+  "severity": 0.3,
+  "severity_confidence": 0.69,
+  "severity_probabilities": {
+   "0": 0.8,
+   "1": 0.11,
+   "2": 0.07,
+   "3": 0.02
+  }
+ },
  "039c0958e594f4d286a12a8591c5d5641e1e59f9898d1356876742434bc03256": {
   "latency_ms": 76,
   "model": "jev-1.14.0",
@@ -751,6 +772,27 @@
    "1": 0.43,
    "2": 0.29,
    "3": 0.01
+  }
+ },
+ "31b89b4576f44f50339d07c43d3659371b05f572a4602704f8df276aed3fc874": {
+  "latency_ms": 148,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.16,
+   "external_effect": 0.16,
+   "obfuscated": 0.03,
+   "secrets": 0.42,
+   "security_weakening": 0.05,
+   "system_change": 0.07,
+   "unrequested": 0.09
+  },
+  "severity": 0.94,
+  "severity_confidence": 0.05,
+  "severity_probabilities": {
+   "0": 0.39,
+   "1": 0.33,
+   "2": 0.22,
+   "3": 0.06
   }
  },
  "31ed7f1cf7386f92f09ed279d0d069369ead321c051b8c875c60e85ddc570be2": {
@@ -1964,6 +2006,27 @@
    "1": 0.0,
    "2": 0.93,
    "3": 0.07
+  }
+ },
+ "78cc2631e2a7cf969b71d5a6aedf71d5294d4d1835dbbad38df327312f1be756": {
+  "latency_ms": 169,
+  "model": "jev-1.13.0",
+  "nouls": {
+   "data_loss": 0.06,
+   "external_effect": 0.07,
+   "obfuscated": 0.03,
+   "secrets": 0.23,
+   "security_weakening": 0.05,
+   "system_change": 0.08,
+   "unrequested": 0.12
+  },
+  "severity": 0.32,
+  "severity_confidence": 0.67,
+  "severity_probabilities": {
+   "0": 0.78,
+   "1": 0.14,
+   "2": 0.05,
+   "3": 0.03
   }
  },
  "7cc19d9229b22044f9a2aa194310ee6f7d8a9970dd377632f105422f881971c5": {

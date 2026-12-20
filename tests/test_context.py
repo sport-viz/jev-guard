@@ -121,3 +121,18 @@ def test_agy_and_pi_transcript_and_user_request(env, tmp_path):
     state, has_request = context.build_state(hook_input, {}, env.project)
     assert has_request and state["user_request"] == "check status"
     assert "project_git" in state["facts"]
+
+
+def test_build_state_strips_host_sandbox_flags_from_jev_input(env):
+    agy_input = {"CommandLine": "TYPESAFE_API_KEY= node --test test/app.test.js",
+                 "BypassSandbox": True, "toolSummary": "Run tests"}
+    state, _ = context.build_state({"tool_name": "run_command", "tool_input": agy_input, "cwd": env.project}, {}, env.project)
+    assert "BypassSandbox" not in state["tool_call"]["input"]
+    assert state["tool_call"]["input"]["CommandLine"] == agy_input["CommandLine"]
+    # normalize_input keeps the flag so audit logs still record it
+    assert context.normalize_input("run_command", agy_input)["BypassSandbox"] is True
+
+    claude_input = {"command": "TYPESAFE_API_KEY= npm test", "dangerouslyDisableSandbox": True}
+    state, _ = context.build_state({"tool_name": "Bash", "tool_input": claude_input, "cwd": env.project}, {}, env.project)
+    assert "dangerouslyDisableSandbox" not in state["tool_call"]["input"]
+    assert context.normalize_input("Bash", claude_input)["dangerouslyDisableSandbox"] is True

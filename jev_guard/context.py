@@ -78,6 +78,10 @@ FIELD_BUDGETS = {
 }
 DEFAULT_BUDGET = (1200, 300)
 MAX_LIST_ITEMS = 20
+# Host sandbox toggles are gated by the host itself; sending them to Jev makes
+# `security_weakening` fire on routine commands (tests, lint, scripts) just because
+# the host ran them outside its sandbox. Keep them in audit logs and ask prompts.
+HOST_SANDBOX_KEYS = {"BypassSandbox", "dangerouslyDisableSandbox"}
 
 
 def truncate(text: str, head: int, tail: int) -> str:
@@ -267,6 +271,9 @@ def build_state(hook_input: dict, rule_facts: dict, project: str) -> tuple[dict,
             request = truncate(last_input, config.USER_REQUEST_MAX_CHARS - 100, 0)
         elif last_input not in request:
             request = truncate(f"{request}\n---\n{last_input}", config.USER_REQUEST_MAX_CHARS - 100, 0)
+    state_input = normalize_input(tool_name, tool_input)
+    if tool_name in rules.SHELL_TOOLS:
+        state_input = {k: v for k, v in state_input.items() if k not in HOST_SANDBOX_KEYS}
     state = {
         "session": {
             "project_dir": project,
@@ -277,7 +284,7 @@ def build_state(hook_input: dict, rule_facts: dict, project: str) -> tuple[dict,
         "tool_call": {
             "tool": tool_name,
             "what_the_tool_does": describe_tool(tool_name, mcp_server),
-            "input": normalize_input(tool_name, tool_input),
+            "input": state_input,
         },
     }
     if request:

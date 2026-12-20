@@ -386,7 +386,9 @@ def check(tool_name: str, tool_input: dict, cwd: str, project: str, home: str,
         if unresolved:
             result.facts["unresolved_write_targets"] = sorted(set(unresolved))
 
-        safe = is_safe_command(parsed, cwd, home) and not tool_input.get("BypassSandbox")
+        safe = (is_safe_command(parsed, cwd, home)
+                and not tool_input.get("BypassSandbox")
+                and not tool_input.get("dangerouslyDisableSandbox"))
         read_only = is_read_only(parsed, targets + unresolved)
         names_guard = mentions_guard(parsed, cwd, home)
         runs_setup, names_policy = mentions_policy(parsed)

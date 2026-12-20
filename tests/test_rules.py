@@ -308,3 +308,8 @@ def test_sort_and_tree_output_are_write_targets(env):
 ])
 def test_agent_cannot_run_the_setup_script(env, command, expected):
     assert check(env, "Bash", command=command).action == expected
+
+
+def test_sandbox_bypass_flags_skip_fast_path(env):
+    assert check(env, "run_command", CommandLine="ls -la", BypassSandbox=True).fast_path is False
+    assert check(env, "Bash", command="ls -la", dangerouslyDisableSandbox=True).fast_path is False
